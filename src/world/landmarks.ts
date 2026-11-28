@@ -15,7 +15,7 @@ import type { MonumentId } from './monumentTypes';
  * loaded; if the file is missing the code-built one stands in. `yaw` turns the model to the monument's
  * convention (the builders face +z and ride or look towards -x; the Géant GLB's rider faces +z).
  */
-export const MONUMENT_GLB: Partial<Record<MonumentId, { file: string; yaw: number }>> = {
+export const MONUMENT_GLB: Partial<Record<MonumentId, { file: string; yaw: number; scale?: number }>> = {
   'geant-tourmalet': { file: 'geant.glb', yaw: -Math.PI / 2 },
   'ventoux-observatory': { file: 'ventoux-summit.glb', yaw: Math.PI },
   // Higgsfield models turned in their files to face +z like the code-built ones, so no extra yaw (public/models/README.md).
@@ -23,6 +23,10 @@ export const MONUMENT_GLB: Partial<Record<MonumentId, { file: string; yaw: numbe
   'ski-apartments': { file: 'ski-apartments.glb', yaw: 0 },
   'washington-summit': { file: 'washington-summit.glb', yaw: 0 },
   'diablo-summit': { file: 'diablo-summit.glb', yaw: 0 },
+  // `scale` shrinks the kind's size for a model with a wider footprint than the code-built one: the church comes with its churchyard wall (about 2.1 times as long as it is tall), the hotels are a block (1.8 times).
+  'pass-buildings': { file: 'pass-buildings.glb', yaw: 0, scale: 0.8 },
+  'log-lodge': { file: 'echo-lake-lodge.glb', yaw: 0 }, // no name board: the model has none and the code-built lodge's `lines` are not drawn
+  'alpine-church': { file: 'vale-church.glb', yaw: 0, scale: 0.6 },
 };
 
 const BEHIND = 250;
@@ -140,7 +144,7 @@ export class Landmarks {
         if (src) {
           const turn = new THREE.Group();
           turn.rotation.y = glb.yaw;
-          turn.add(normalise(src.clone(true), kind));
+          turn.add(normalise(src.clone(true), glb.scale ? { ...kind, size: kind.size * glb.scale } : kind));
           const holder = new THREE.Group();
           holder.add(turn);
           m = holder;

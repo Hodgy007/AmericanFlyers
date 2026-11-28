@@ -40,6 +40,8 @@ You can also change it while you ride: **☰ Menu → 🚴 Pro teams** switches 
 
 ## Choosing what to ride
 
+Route cards carry a banner picture of the stage (a stage without a picture shows the plain card).
+
 Pick a card in **Route** or **Training** and **Up next** changes. Nothing starts until you press **Ride**.
 
 - Picking a **route** rides that route, with no workout.

@@ -75,6 +75,11 @@ Quotas per UTC day (admins unlimited): `coach_debrief` 10, `coach_plan` 6, `coac
 - **Coach**: `AiRide.frame()` asks for the plan once, 5 s into a ride (`coachPlan.ts` hands out tips by distance or workout seconds, skipping ones you jumped past); `moments.ts` finds the four reactive moments with a 5-minute global gap and 10 minutes per kind; tips show in `#coach-bubble`. The debrief card is built synchronously for the summary (`debriefCard`) and filled in, or replaced with the canned debrief, when the reply arrives. After the ride is saved the debrief is kept with it (`save_coach_debrief`) and shows in the profile.
 - **Rivals**: `rivalBot.ts` is a bot that uses `stepSpeed` at about your rolling average power times the rival's strength (0.97 to 1.03) with rubber-banding, plus a style: sprinter (last 300 m), climber (over 6%), wheel-sucker (sits behind you, attacks when your 10 s power falls under 65% of your 2-minute average), diesel (steady). It appears as an `OtherRider` (`speech` draws a bubble sprite in `world/others.ts`). `rivalTriggers.ts` turns the race state into the eight trigger keys; at most one line every 15 s, the finish always. Demo and `?timescale` rides send `counts: false`.
 
+## Voice clips and portraits
+
+- **Fixed lines are recorded.** Every fixed coach and rival line (91 in all, from `src/ai/voiceLines.ts`) has an MP3 in `public/audio/voices/<speaker>/`. `speech.ts` plays the clip when `VOICE_CLIPS` (`voiceClips.ts`, generated) has the line, through an `<audio>` element; AI-written lines and any line without a clip still use the browser's `speechSynthesis`. `npm run voices:list` writes `scripts/.cache/voice-lines.json` (every line with its speaker, key and file) for the generator; `npm run voices:sync` rewrites `voiceClips.ts` from the files on disk. After changing a fixed line, record it again and sync.
+- **Portraits.** `portraits.ts` maps the coach and the four rivals to `public/images/people/<id>.webp`; the emoji shows until the picture loads or if it is missing.
+
 ## Deploying and configuring
 
 1. Vercel project env var **`ANTHROPIC_API_KEY`** (already set). Optional **`AI_MODEL`**; optional `VITE_NEON_DATA_API_URL` if the Data API URL is not the default.
