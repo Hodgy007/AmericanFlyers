@@ -107,12 +107,13 @@ export function initHome(opts: {
   };
 }
 
-const HERO_ORDER = ['dog', 'look', 'rider'] as const; // the rotation order
+const HERO_ORDER = ['dog', 'look', 'climb', 'rider'] as const; // the rotation order
 type HeroId = (typeof HERO_ORDER)[number];
 
 const HEROES: Record<HeroId, { base: string; label: string }> = {
   dog: { base: '/images/hero-dog', label: 'A cyclist sprinting along a desert highway at sunset, chased by a pit bull' },
   look: { base: '/images/hero-look', label: 'A cyclist on a desert highway at sunset grinning back at a pit bull racing alongside' },
+  climb: { base: '/images/hero-climb', label: 'A cyclist climbing out of the saddle round a mountain hairpin at dusk, fans with flags cheering' },
   rider: { base: '/images/hero', label: 'A cyclist sprinting along a desert highway at sunset' },
 };
 const ROTATE_MS = 10_000; // time on each hero before crossfading to the next
@@ -120,7 +121,7 @@ const ROTATE_MS = 10_000; // time on each hero before crossfading to the next
 /**
  * The home page hero: a still image with its looping clip over it. Unless a
  * hero was pinned with ?hero=, it rotates through the pit bull chase, the
- * cyclist glancing back and the original rider (in that order, from whichever
+ * cyclist glancing back, the hairpin climb and the original rider (in that order, from whichever
  * index.html picked for this visit), crossfading every ROTATE_MS while the home
  * page is showing. A hero's still and clip are only fetched about ROTATE_MS / 2
  * before it is shown. Riders who prefer reduced motion or have data saver on get

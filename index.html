@@ -30,15 +30,15 @@
     <link id="af-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600;700;800&display=swap" media="print" />
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600;700;800&display=swap" /></noscript>
     <script>
-      // The home page hero rotates between three heroes (src/home.ts crossfades them) in a
-      // fixed order, dog -> look -> rider -> dog, starting on the next one each visit.
-      // ?hero=dog, ?hero=look or ?hero=rider pins one. Also applies the Google Fonts stylesheet once it has loaded.
+      // The home page hero rotates between four heroes (src/home.ts crossfades them) in a
+      // fixed order, dog -> look -> climb -> rider -> dog, starting on the next one each visit.
+      // ?hero=dog, ?hero=look, ?hero=climb or ?hero=rider pins one. Also applies the Google Fonts stylesheet once it has loaded.
       // (Inline scripts are allowed by their sha256 in the CSP: csp.mjs computes it, so editing a script
       // here needs `npm run csp:sync`, which tests/unit/csp.test.ts reminds you of.)
       (function () {
         var fonts = document.getElementById('af-fonts');
         if (fonts) { if (fonts.sheet) fonts.media = 'all'; else fonts.addEventListener('load', function () { fonts.media = 'all'; }); }
-        var order = ['dog', 'look', 'rider'];
+        var order = ['dog', 'look', 'climb', 'rider'];
         var asked = new URLSearchParams(location.search).get('hero');
         var hero;
         if (order.indexOf(asked) >= 0) hero = asked;
@@ -51,7 +51,7 @@
           document.documentElement.dataset.heroRotate = '1';
         }
         document.documentElement.dataset.hero = hero;
-        var base = hero === 'dog' ? '/images/hero-dog' : hero === 'look' ? '/images/hero-look' : '/images/hero';
+        var base = hero === 'dog' ? '/images/hero-dog' : hero === 'look' ? '/images/hero-look' : hero === 'climb' ? '/images/hero-climb' : '/images/hero';
         [[base + '.jpg', '(min-width: 769px)'], [base + '-768.jpg', '(max-width: 768px)']].forEach(function (p) {
           var l = document.createElement('link');
           l.rel = 'preload'; l.as = 'image'; l.href = p[0]; l.media = p[1];

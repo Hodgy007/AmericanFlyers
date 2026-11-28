@@ -6,6 +6,16 @@ The repository has no tags, so each group is named for the pull request that mer
 
 ## Unreleased
 
+### Higgsfield round: portraits, voices, stage banners, share card, landmarks, fourth hero
+
+- **Share card.** The `og:image` and `twitter:image` are now `public/images/og-card.jpg`.
+- **Portraits** for the AI coach and the four rivals (`public/images/people/`, WebP), shown in the coach and rival UI with the emoji as the fallback.
+- **Recorded voices.** The 91 fixed coach and rival lines are recorded clips in `public/audio/voices/` and play instead of browser speech; AI-written lines still use speech. `npm run voices:list` lists the lines for the generator and `npm run voices:sync` regenerates `src/ai/voiceClips.ts` from the files.
+- **Stage banners.** 19 hub stage cards have a banner picture (`public/images/stages/`); `npm run stageart:list` and `stageart:sync` list the ids and regenerate `src/hub/stageArt.ts`, so a missing picture is never requested.
+- **Three more modelled landmarks** (about 0.4 to 0.6 MB each, packed like the others): the Stelvio summit hotels (`pass-buildings.glb`), the Echo Lake log lodge (`echo-lake-lodge.glb`, no name board) and the village church (`vale-church.glb`, Alpe d'Huez and Kestrel Vale). The code-built ones remain the fallback. `MONUMENT_GLB` gained an optional `scale` for the wide-footprint church and hotels.
+- **A fourth home hero**, `climb`: a cyclist climbing out of the saddle round a hairpin at dusk with fans and flags (`public/images/hero-climb*.jpg`, `hero-climb*.mp4`). The rotation is now dog, look, climb, rider; `?hero=climb` pins it. The clip is 4.4 s with its end crossfaded into its start.
+- Credits spent in Higgsfield, roughly: images 17, voices 14, models 28.5, hero clip 12.5.
+
 ### Modelled summit buildings
 
 - **Four more climbs finish beside modelled buildings** (Higgsfield, about 0.5 MB each, packed like the other landmarks): the chalets of the Alpe d'Huez summit village (`alpe-village.glb`), the ski-resort apartment blocks on the Alpe and the Tourmalet (`ski-apartments.glb`), Mount Washington's summit buildings and observatory tower (`washington-summit.glb`) and Mount Diablo's sandstone summit building with its beacon tower (`diablo-summit.glb`). Same places, sizes and facing as the code-built ones, which stay as the fallback if a file is missing (`MONUMENT_GLB` in `landmarks.ts`). Each was a GPT Image 2.5 front view (0.5 credits) and a Tripo H3.1 image-to-3D mesh (9 credits): 38 credits in all.
