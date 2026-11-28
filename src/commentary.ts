@@ -13,30 +13,32 @@
 export type ClipKey =
   | 'start' | 'lobby' | 'attack' | 'break' | 'caught' | 'gap_growing' | 'gap_closing' | 'sprint_mid' | 'kom'
   | 'halfway' | 'one_km' | 'sprint_launch' | 'you_attack' | 'you_lead' | 'you_dropped' | 'you_back'
-  | 'you_yellow' | 'you_win' | 'you_podium' | 'finish';
+  | 'you_yellow' | 'you_win' | 'you_podium' | 'finish' | 'you_kom' | 'summit_finish';
 
 /** What each clip says (also the captions, and the record of what was generated). */
 export const CLIPS: Record<ClipKey, string[]> = {
   start: ['And they\'re off! The race is underway!', 'The flag drops, and the race is on!', 'Here we go, everybody. Let\'s race!'],
-  lobby: ['Riders, you\'re on the start line. Not long to go now!', 'The field is rolling up to the line. Get ready!'],
+  lobby: ['Riders, you\'re on the start line. Not long to go now!', 'The field is rolling up to the line. Get ready!', 'Clip in, everyone. The start is moments away!'],
   attack: ['An attack! Someone\'s going off the front!', 'There\'s a move! They\'re trying to get away!', 'Big acceleration up the road!'],
-  break: ['We have a breakaway! They\'re pulling away from the bunch.', 'The break is formed! A small group has gone clear.'],
-  caught: ['And the break is caught! It\'s all back together.', 'The bunch swallows up the breakaway. Back to square one.'],
-  gap_growing: ['The gap is growing. The break is getting away.', 'The leaders are stretching it out. That gap keeps growing!'],
-  gap_closing: ['The gap is coming down. The chase is on!', 'The chasers are digging in. The gap is closing fast!'],
-  sprint_mid: ['Here comes the intermediate sprint! Who wants the points?', 'The sprint line is coming up. Go, go, go!'],
-  kom: ['Over the top of the climb! The mountain points go on the board.', 'The summit! What a huge effort to reach the top.'],
-  halfway: ['Halfway through the race. It\'s all to play for!'],
-  one_km: ['One kilometre to go! Here comes the finish!', 'One kilometre to go, and the pace is rising!'],
-  sprint_launch: ['The sprint is launched! Flat out for the line!', 'They\'re sprinting for the finish! Full gas!'],
-  you_attack: ['You attack! Look at you go!', 'You\'re launching an attack! Can anyone follow?'],
-  you_lead: ['You\'re leading the race! Keep it going!', 'You\'re at the front now. Stay strong!'],
-  you_dropped: ['You\'ve been dropped. Dig deep and fight your way back!', 'The bunch is pulling away. Don\'t give up!'],
-  you_back: ['You\'re back in the bunch! Great fighting spirit!'],
-  you_yellow: ['You\'re in the yellow jersey! Defend it!', 'The yellow jersey is yours. Wear it with pride!'],
-  you_win: ['You win! You\'ve won the race! What a ride!', 'First across the line, and it\'s you! Brilliant!'],
-  you_podium: ['On the podium! Fantastic ride!'],
-  finish: ['The race is decided, and you\'ve crossed the line. Well ridden!', 'Across the line! That was a hard-fought race.'],
+  break: ['We have a breakaway! They\'re pulling away from the bunch.', 'The break is formed! A small group has gone clear.', 'A handful of riders have slipped away. That\'s the break!'],
+  caught: ['And the break is caught! It\'s all back together.', 'The bunch swallows up the breakaway. Back to square one.', 'Game over for the breakaway. The bunch has them!'],
+  gap_growing: ['The gap is growing. The break is getting away.', 'The leaders are stretching it out. That gap keeps growing!', 'The break is flying! The bunch is letting them go.'],
+  gap_closing: ['The gap is coming down. The chase is on!', 'The chasers are digging in. The gap is closing fast!', 'The bunch is reeling them in, metre by metre!'],
+  sprint_mid: ['Here comes the intermediate sprint! Who wants the points?', 'The sprint line is coming up. Go, go, go!', 'Sprint points up for grabs! Who\'s got the legs?'],
+  kom: ['Over the top of the climb! The mountain points go on the board.', 'The summit! What a huge effort to reach the top.', 'And over the summit they go! What a climb that was.'],
+  halfway: ['Halfway through the race. It\'s all to play for!', 'We\'re halfway there. Plenty of racing still to come!', 'Half the race done. Now the real racing begins!'],
+  one_km: ['One kilometre to go! Here comes the finish!', 'One kilometre to go, and the pace is rising!', 'The red kite is up! One kilometre to go!'],
+  sprint_launch: ['The sprint is launched! Flat out for the line!', 'They\'re sprinting for the finish! Full gas!', 'Here comes the sprint! Everything for the line!'],
+  you_attack: ['You attack! Look at you go!', 'You\'re launching an attack! Can anyone follow?', 'You go on the attack! That\'s bold riding!'],
+  you_lead: ['You\'re leading the race! Keep it going!', 'You\'re at the front now. Stay strong!', 'Look who\'s out in front! It\'s you!'],
+  you_dropped: ['You\'ve been dropped. Dig deep and fight your way back!', 'The bunch is pulling away. Don\'t give up!', 'You\'ve lost the wheel. Find your rhythm and chase!'],
+  you_back: ['You\'re back in the bunch! Great fighting spirit!', 'You\'ve made it back on! Superb chase!', 'Back with the group. Now get some rest in that draft!'],
+  you_yellow: ['You\'re in the yellow jersey! Defend it!', 'The yellow jersey is yours. Wear it with pride!', 'You take the yellow jersey! What a day!'],
+  you_win: ['You win! You\'ve won the race! What a ride!', 'First across the line, and it\'s you! Brilliant!', 'Victory! Arms in the air, that race is yours!'],
+  you_podium: ['On the podium! Fantastic ride!', 'A podium finish! You should be proud of that!', 'Top three! What a performance!'],
+  finish: ['The race is decided, and you\'ve crossed the line. Well ridden!', 'Across the line! That was a hard-fought race.', 'Over the line at last. What a race that was!'],
+  you_kom: ['You\'re first over the top! The mountain points are yours!', 'You crest the summit in the lead! Brilliant climbing!', 'King of the mountain! You led them over the top!'],
+  summit_finish: ['One kilometre to the summit! Dig in, it\'s all uphill from here!', 'The summit finish is in sight! Just one kilometre to climb!', 'One kilometre to go, and the road is still going up!'],
 };
 
 export const clipUrl = (key: ClipKey, variant: number) => `/audio/commentary/${key}-${variant + 1}.mp3`;
@@ -46,7 +48,7 @@ export type Priority = 1 | 2 | 3;
 
 /** Seconds before the same kind of line may play again. */
 const COOLDOWN: Partial<Record<ClipKey, number>> = {
-  attack: 45, break: 600, caught: 120, gap_growing: 70, gap_closing: 70, sprint_mid: 20, kom: 20, lobby: 120,
+  attack: 45, break: 600, caught: 120, gap_growing: 70, gap_closing: 70, sprint_mid: 20, kom: 20, you_kom: 20, lobby: 120,
   you_attack: 150, you_lead: 150, you_dropped: 150, you_back: 150, you_yellow: 300,
 };
 const DEFAULT_COOLDOWN = 60;
@@ -202,10 +204,19 @@ export class RaceCommentary {
     }
     const toGo = s.finish - Math.max(s.leadDistance, s.myDistance);
 
-    if (!this.seen.oneKm && toGo < 1000 && toGo > 0 && s.finish > 3000) { this.seen.oneKm = true; this.c.say('one_km', 3); }
+    if (!this.seen.oneKm && toGo < 1000 && toGo > 0 && s.finish > 3000) {
+      this.seen.oneKm = true;
+      // A summit finish: the last climb tops out within 500 m of the line.
+      const summitFinish = s.summits.some((d) => d <= s.finish && s.finish - d <= 500);
+      this.c.say(summitFinish ? 'summit_finish' : 'one_km', 3);
+    }
     if (!this.seen.halfway && s.finish > 8000 && s.leadDistance > s.finish / 2) { this.seen.halfway = true; this.c.say('halfway', 1); }
     for (const d of s.summits) {
-      if (!this.summits.has(d) && s.leadDistance > d) { this.summits.add(d); this.c.say('kom', 2); }
+      if (!this.summits.has(d) && s.leadDistance > d) {
+        this.summits.add(d);
+        // You lead over the top: the mountain points are yours.
+        this.c.say(s.place === 1 && s.total > 1 ? 'you_kom' : 'kom', 2);
+      }
     }
 
     // The yellow jersey: said once, when it becomes yours in a tour stage.

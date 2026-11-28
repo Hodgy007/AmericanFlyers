@@ -115,6 +115,27 @@ describe('RaceCommentary', () => {
     expect(a.played.length).toBe(n);
   });
 
+  it('calls a summit finish instead of the plain last kilometre', () => {
+    const a = make();
+    a.rc.update(snap({ t: 2, summits: [19800] }));
+    a.advance(5);
+    a.rc.update(snap({ leadDistance: 19200, myDistance: 19000, summits: [19800] }));
+    expect(a.last()).toMatch(/summit_finish-/);
+  });
+
+  it('says the mountain points are yours when you lead over the top', () => {
+    const a = make();
+    a.rc.update(snap({ t: 2 }));
+    a.advance(5);
+    a.rc.update(snap({ summits: [5000], leadDistance: 5010, myDistance: 4900 }));
+    expect(a.last()).toMatch(/\/kom-/);
+    const b = make();
+    b.rc.update(snap({ t: 2 }));
+    b.advance(5);
+    b.rc.update(snap({ t: 20, summits: [5000], place: 1, leadDistance: 5010, myDistance: 5010 }));
+    expect(b.played.some((u) => /you_kom-/.test(u))).toBe(true);
+  });
+
   it('notices when you are dropped and when you are back', () => {
     const a = make();
     a.rc.update(snap({ t: 2 }));
