@@ -22,7 +22,7 @@ function komNames(stage: Stage): string[] {
 /** The card's banner picture, only for a built-in stage or world whose art has been generated (STAGE_ART): never an uploaded route. Null otherwise. */
 function banner(id: string, uploaded: boolean | undefined): HTMLElement | null {
   if (uploaded || !STAGE_ART.has(id)) return null;
-  const img = h('img', { class: 'hub-banner-img', src: stageArtUrl(id), alt: '', loading: 'lazy', decoding: 'async', width: '1280', height: '720' });
+  const img = h('img', { class: 'hub-banner-img', src: stageArtUrl(id), alt: '', loading: 'lazy', decoding: 'async', width: '768', height: '432' });
   const box = h('div', { class: 'hub-banner', 'aria-hidden': 'true' }, img);
   img.addEventListener('error', () => box.remove()); // a missing or broken file: the card is just as it was
   return box;
