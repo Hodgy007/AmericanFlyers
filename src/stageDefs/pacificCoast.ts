@@ -84,7 +84,7 @@ const pacificCoast: Stage = {
     trees: { shrub: 0.55, oak: 0.2, pine: 0.25 },
     fields: false,
     mountainScale: 2.4, // the Santa Lucia range
-    horizon: 'hills',
+    horizon: 'coast',
     road: 'us-highway',
     barrier: 'rail',
     water: [{ kind: 'sea', level: PC_SEA }],

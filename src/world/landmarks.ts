@@ -15,7 +15,7 @@ import type { MonumentId } from './monumentTypes';
  * loaded; if the file is missing the code-built one stands in. `yaw` turns the model to the monument's
  * convention (the builders face +z and ride or look towards -x; the Géant GLB's rider faces +z).
  */
-export const MONUMENT_GLB: Partial<Record<MonumentId, { file: string; yaw: number; scale?: number }>> = {
+export const MONUMENT_GLB: Partial<Record<MonumentId, { file: string; yaw: number; scale?: number; sign?: boolean }>> = {
   'geant-tourmalet': { file: 'geant.glb', yaw: -Math.PI / 2 },
   'ventoux-observatory': { file: 'ventoux-summit.glb', yaw: Math.PI },
   // Higgsfield models turned in their files to face +z like the code-built ones, so no extra yaw (public/models/README.md).
@@ -25,9 +25,17 @@ export const MONUMENT_GLB: Partial<Record<MonumentId, { file: string; yaw: numbe
   'diablo-summit': { file: 'diablo-summit.glb', yaw: 0 },
   // `scale` shrinks the kind's size for a model with a wider footprint than the code-built one: the church comes with its churchyard wall (about 2.1 times as long as it is tall), the hotels are a block (1.8 times).
   'pass-buildings': { file: 'pass-buildings.glb', yaw: 0, scale: 0.8 },
-  'log-lodge': { file: 'echo-lake-lodge.glb', yaw: 0 }, // no name board: the model has none and the code-built lodge's `lines` are not drawn
-  'alpine-church': { file: 'vale-church.glb', yaw: 0, scale: 0.6 },
+  // The model has no name board: `sign` stands the code-built lodge's board (its `lines`) on posts in front of it (monuments.ts buildMonumentSign).
+  'log-lodge': { file: 'echo-lake-lodge.glb', yaw: 0, sign: true },
+  'alpine-church': { file: 'vale-church.glb', yaw: 0, scale: 0.4 },
+  'simpson-memorial': { file: 'simpson-memorial.glb', yaw: 0 },
+  chalet: { file: 'chalet.glb', yaw: 0 },
+  'virginia-capitol': { file: 'virginia-capitol.glb', yaw: 0 },
+  'market-cross': { file: 'market-cross.glb', yaw: 0 },
 };
+
+/** The kind as a modelled monument is sized: its `scale` (see MONUMENT_GLB) shrinks `size` for a model with a wider footprint than the code-built one. */
+export const glbKind = (kind: LandmarkKind, scale?: number): LandmarkKind => (scale ? { ...kind, size: kind.size * scale } : kind);
 
 const BEHIND = 250;
 const AHEAD = 1500;
@@ -126,6 +134,18 @@ export class Landmarks {
     );
   }
 
+  /** Stands the code-built name board on posts just in front of a modelled monument (the model faces +z), at the scale its code-built twin has. */
+  private addSign(holder: THREE.Group, kind: LandmarkKind, extraScale: number) {
+    const built = kind.model ? this.monuments?.buildMonumentSign(kind.model, kind.options) : null;
+    if (!built) return;
+    const box = new THREE.Box3().setFromObject(holder);
+    const s = (kind.size * extraScale) / built.builtHeight;
+    built.sign.scale.setScalar(s);
+    built.sign.position.set((box.min.x + box.max.x) / 2, box.min.y, box.max.z + 0.8 * s);
+    built.sign.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+    holder.add(built.sign);
+  }
+
   /** Removes everything placed (after a stage change). */
   clear() {
     for (const obj of this.placed.values()) this.group.remove(obj);
@@ -144,9 +164,14 @@ export class Landmarks {
         if (src) {
           const turn = new THREE.Group();
           turn.rotation.y = glb.yaw;
-          turn.add(normalise(src.clone(true), glb.scale ? { ...kind, size: kind.size * glb.scale } : kind));
+          turn.add(normalise(src.clone(true), glbKind(kind, glb.scale)));
           const holder = new THREE.Group();
           holder.add(turn);
+          if (glb.sign && kind.model) {
+            this.requestMonuments();
+            if (!this.monuments) return null; // the board's builder is still loading
+            try { this.addSign(holder, kind, glb.scale ?? 1); } catch (e) { console.info(`Landmark sign for ${kind.model} failed to build (skipped)`, e); }
+          }
           m = holder;
           this.prepared.set(kind, m);
           return m;
@@ -249,7 +274,7 @@ export class Landmarks {
 }
 
 /** Scales a model to its target size, centres it, and stands it on y = 0. */
-function normalise(scene: THREE.Object3D, kind: LandmarkKind): THREE.Object3D {
+export function normalise(scene: THREE.Object3D, kind: LandmarkKind): THREE.Object3D {
   const box = new THREE.Box3().setFromObject(scene);
   const size = box.getSize(new THREE.Vector3());
   const scale =
@@ -283,7 +308,7 @@ function normalise(scene: THREE.Object3D, kind: LandmarkKind): THREE.Object3D {
  * (the builder put any footing below y = 0) and it faces +z, so unlike a GLB it is not re-centred.
  * It casts shadows only if the builder said so (the distant Flatirons would shade the valley).
  */
-function stand(group: THREE.Group, kind: LandmarkKind): THREE.Object3D {
+export function stand(group: THREE.Group, kind: LandmarkKind): THREE.Object3D {
   const height = new THREE.Box3().setFromObject(group).max.y;
   group.scale.setScalar(kind.size / Math.max(height, 0.01));
   const shadows = group.userData.shadows !== false;

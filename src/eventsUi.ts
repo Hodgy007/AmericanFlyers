@@ -8,6 +8,7 @@ import type { MergedResult } from './eventSession';
 import { raceTime } from './ghost';
 import { MAX_ROWS, moreRow } from './resultsTable';
 import { TEAMS } from './peloton';
+import { teamCrestAt } from './teamArt';
 import { RACE_MINUTES, RIDE_MINUTES, countdownLabel, dailySchedule, joinState, type EventKind } from './schedule';
 
 const el = (id: string) => document.getElementById(id)!;
@@ -235,7 +236,8 @@ export function eventResultsNode(rows: MergedResult[], realCount: number): HTMLE
       const dot = document.createElement('i');
       dot.className = 'team-dot';
       dot.style.background = TEAMS[r.team].color;
-      who.append(dot, ` ${r.name}`);
+      const crest = teamCrestAt(r.team);
+      who.append(dot, ...(crest ? [' ', crest] : []), ` ${r.name}`);
     } else who.textContent = r.kind === 'real' ? `🚴 ${r.name}` : r.name;
     tr.children[2].textContent = raceTime(r.time) + (r.time > lead ? `  +${raceTime(r.time - lead)}` : '');
     tb.append(tr);

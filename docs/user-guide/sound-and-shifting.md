@@ -17,7 +17,7 @@ In the rain, with sound on, there's a soft rain hiss that fades in and out with 
 
 ## Music
 
-There's music too, made in the browser: the **American Flyers theme tune**, which plays at home and in the hub, and a **riding score** that follows your speed (busier the faster you go) and the road (quieter and sparser on the climbs). When a ride finishes the theme plays its close over the summary.
+There's music too, made in the browser: the **American Flyers theme tune**, which plays at home and in the hub, and a **riding score** that follows your speed (busier the faster you go) and the road (quieter and sparser on the climbs). When a ride finishes the theme plays its close over the summary. Where recorded tracks of the theme and the riding music are included, **Settings → Music style** switches between them and the synthesised score; the recordings fade in and out over a second and play a little quieter on a climb, and the commentator still ducks them.
 
 Music is on by default. Turn it off or on with **☰ Menu → 🎵 Music**, the **N** key, the switch on the finish card, or **Music** in ⚙ Settings. Like the other sounds it needs sound on.
 

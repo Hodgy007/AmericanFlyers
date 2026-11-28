@@ -296,10 +296,72 @@ export class ClipPlayer implements LinePlayer {
     this.onDuck(false);
   }
 
-  /** Fetches the clips for a race ahead of time, so the first line is not late. */
-  static preload() {
-    for (const [key, lines] of Object.entries(CLIPS)) {
-      lines.forEach((_, i) => { fetch(clipUrl(key as ClipKey, i)).catch(() => {}); });
-    }
+  /** Keys already fetched (or queued to be) this session: each is only ever fetched once. */
+  private static readonly fetched = new Set<ClipKey>();
+
+  /** Fetches the clips this race can use ahead of time, so the first line is not late: the start and lobby lines now, the rest when the browser is idle. */
+  static preload(facts: RaceClipFacts) {
+    preloadClips(facts, ClipPlayer.fetched, (url) => { fetch(url).catch(() => {}); }, idleSchedule);
   }
+}
+
+// ------------------------------------------------------- preloading ----
+
+/** What a race says about itself, from which clips can ever play (src/raceSession.ts reads them off the course). */
+export interface RaceClipFacts {
+  /** The race's length in metres. */
+  lengthM: number;
+  /** Whether the course has any summit line (kom / you_kom). */
+  summits: boolean;
+  /** Whether the last summit tops out within 500 m of the line (summit_finish instead of one_km). */
+  summitFinish: boolean;
+  /** A tour stage: the yellow jersey can change hands. */
+  tour: boolean;
+}
+
+/**
+ * The clips a race can use, in the order they are wanted: `first` are the ones certain to play within moments
+ * (the start and the lobby call), `rest` are everything else that can happen on this course. Keys that cannot
+ * occur are left out: mountain points with no summit, the yellow jersey outside a tour, `one_km` and
+ * `summit_finish` on a short race (RaceCommentary needs more than 3 km), halfway on a short one (8 km), and
+ * whichever of `one_km` and `summit_finish` does not match the finish.
+ */
+export function clipKeysFor(f: RaceClipFacts): { first: ClipKey[]; rest: ClipKey[] } {
+  const rest: ClipKey[] = ['attack', 'break', 'sprint_mid', 'you_lead', 'you_attack', 'gap_growing', 'gap_closing', 'caught', 'you_dropped', 'you_back'];
+  if (f.summits) rest.push('kom', 'you_kom');
+  if (f.lengthM > 8000) rest.push('halfway');
+  if (f.lengthM > 3000) rest.push(f.summitFinish ? 'summit_finish' : 'one_km');
+  rest.push('sprint_launch');
+  if (f.tour) rest.push('you_yellow');
+  rest.push('you_win', 'you_podium', 'finish');
+  return { first: ['start', 'lobby'], rest };
+}
+
+/** Runs `fn` when the browser is idle (a short timeout where requestIdleCallback is missing, as in Safari). */
+const idleSchedule = (fn: () => void) => {
+  const ric = (globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  if (ric) ric(fn, { timeout: 3000 });
+  else setTimeout(fn, 400);
+};
+
+/**
+ * Fetches `first` at once and the `rest` one clip key at a time as `schedule` allows, skipping keys already in
+ * `done`. Pure apart from the injected `get` and `schedule`, so it is unit-tested.
+ */
+export function preloadClips(facts: RaceClipFacts, done: Set<ClipKey>, get: (url: string) => void, schedule: (fn: () => void) => void) {
+  const { first, rest } = clipKeysFor(facts);
+  const grab = (key: ClipKey) => {
+    if (done.has(key)) return;
+    done.add(key);
+    CLIPS[key].forEach((_, i) => get(clipUrl(key, i)));
+  };
+  first.forEach(grab);
+  const queue = rest.filter((k) => !done.has(k));
+  const next = () => {
+    const key = queue.shift();
+    if (key === undefined) return;
+    grab(key);
+    if (queue.length) schedule(next);
+  };
+  if (queue.length) schedule(next);
 }

@@ -2,15 +2,22 @@
 // achievements data as the profile. The full list is the profile's Achievements tab.
 
 import type { Achievement } from '../../cloud/achievements';
+import { attachBadge } from '../../badgeArt';
 import { achievementPicks } from '../data';
 import { button, h, skeleton } from '../dom';
 import type { SectionMount } from '../types';
+
+function badgeIcon(a: Achievement, cls: string) {
+  const icon = h('span', { class: cls, 'aria-hidden': 'true', text: a.icon });
+  attachBadge(icon, a.name);
+  return icon;
+}
 
 function badge(a: Achievement, earned: boolean) {
   const bar = h('span', { class: 'hub-bar small', 'aria-hidden': 'true' }, h('i'));
   (bar.firstChild as HTMLElement).style.width = `${Math.round(a.progress * 100)}%`;
   return h('li', { class: `hub-badge${earned ? ' done' : ''}` },
-    h('span', { class: 'hub-badge-icon', 'aria-hidden': 'true', text: a.icon }),
+    badgeIcon(a, 'hub-badge-icon badge-art'),
     h('div', { class: 'hub-badge-body' },
       h('strong', { text: a.name }),
       h('span', { class: 'hub-desc', text: a.description }),

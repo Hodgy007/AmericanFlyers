@@ -41,3 +41,5 @@ The road's colour texture, generated with Higgsfield for this project (see the c
 ## `horizon/` (panoramas)
 
 `alps`, `pyrenees`, `rockies`, `desert` and `hills` (`.webp`, 1344x576 RGBA, plus `-low` at half size): far-mountain panoramas with the sky keyed out, generated with Higgsfield for this project and cleaned by `scripts/prep-horizon.py` (alpha eroded and softened, colour flooded under the transparent pixels, lossy WebP q80 with lossless alpha). Used by `src/world/horizon.ts` and `sky.ts`.
+
+`coast`, `moors`, `newengland`, `california` and `provence` are optional regional panoramas made the same way (GPT Image 2.5 at 21:9 with a transparent sky, 0.5 credits each), used by the Pacific Coast, Harrogate and Kestrel Vale, Mount Washington, Mount Diablo and Ventoux stages. `npm run horizon:sync` writes `src/world/horizonFiles.ts`; a kind whose files are missing falls back to `hills`. Their `RIDGE_FRAC` values in `horizon.ts` are the mean height of the top opaque pixel in each column, measured from the cleaned files.

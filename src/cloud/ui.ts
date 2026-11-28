@@ -6,6 +6,7 @@ import { BEST_WINDOWS } from '../stats';
 import { HR_ZONES, POWER_ZONES, addZones, zoneBars } from '../zones';
 import { account, onAccountChange, rename, resetPassword, signInWith, signOut } from './account';
 import { achievements, weekIndex } from './achievements';
+import { attachBadge } from '../badgeArt';
 import { mountEmailAuth, type RiderDetails } from './emailAuth';
 import { barChart, lineChart, statTiles } from './charts';
 import { toTcx } from './recorder';
@@ -320,6 +321,12 @@ export function initAccountDialogs(deps: Deps) {
 
   // Achievements -------------------------------------------------------
 
+  function badgeIcon(a: { icon: string; name: string }) {
+    const icon = h('span', { class: 'badge-icon badge-art', text: a.icon });
+    attachBadge(icon, a.name);
+    return icon;
+  }
+
   async function achievementsTab() {
     const [acts, ftp, efforts] = await Promise.all([loadActivities(), ftpHistory(), myEffortLog().catch(() => [])]);
     const list = achievements(acts, ftp, deps.settings().riderKg, efforts);
@@ -331,7 +338,7 @@ export function initAccountDialogs(deps: Deps) {
       const bar = h('span', { class: 'badge-progress' }, h('span'));
       (bar.firstChild as HTMLElement).style.width = `${Math.round(a.progress * 100)}%`;
       grid.append(h('div', { class: `badge-card${a.done ? ' done' : ''}` },
-        h('span', { class: 'badge-icon', text: a.icon }),
+        badgeIcon(a),
         h('strong', { text: a.name }),
         h('span', { class: 'muted small', text: a.description }),
         bar,

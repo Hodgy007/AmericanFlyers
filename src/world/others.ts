@@ -28,6 +28,8 @@ export interface OtherRider {
   frame?: string;
   /** Second kit colour (a live rider's custom kit); pro teams use their frame colour instead. */
   accent?: string;
+  /** The rigged rider's kit colours when they are set outright (the pro teams): [navy slot, red slot]. */
+  kit?: [string, string];
   /** Their bike and clothes from the garage (a live rider's kit string carries them). */
   style?: BikeStyle;
   lane?: number;
@@ -54,7 +56,7 @@ function lookOf(o: OtherRider) {
     frame: o.frame ?? FRAMES[h % FRAMES.length],
     jersey: o.jersey ?? JERSEYS[(h >>> 3) % JERSEYS.length],
     // Pro teams: [jersey, frame] in the navy and red slots. Live riders with a kit: jersey on the torso.
-    kit: o.jersey && o.frame ? (o.accent ? modelKit(o.jersey, o.accent) : ([o.jersey, o.frame] as [string, string])) : null,
+    kit: o.kit ?? (o.jersey && o.frame ? (o.accent ? modelKit(o.jersey, o.accent) : ([o.jersey, o.frame] as [string, string])) : null),
     style: o.style ? o.style : undefined,
   };
 }

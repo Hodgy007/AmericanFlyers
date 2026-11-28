@@ -386,6 +386,26 @@ export function buildLogLodge(o: MonumentOptions = {}): THREE.Group {
   return finish(k.build());
 }
 
+/** The code-built lodge's height (the chimney cap), which landmarks.ts scales to the kind's `size`: the same scale puts its name board on the modelled lodge. */
+export const LOG_LODGE_HEIGHT = 8.1;
+
+/**
+ * The lodge's name board on its own, for the modelled lodge (echo-lake-lodge.glb has none): the same board
+ * on two log posts, facing +z, standing on the ground at the origin, 2.6 m up to its middle as on the porch.
+ */
+export function buildLodgeSign(o: MonumentOptions = {}): THREE.Group {
+  const name = (o.lines ?? ['ECHO LAKE LODGE'])[0];
+  const k = new Kit();
+  for (const px of [-1.9, 1.9]) k.cyl(0.13, 0.12, 2.5, px, 0, 0, '#74492a', 6, 1);
+  k.panel(4.2, 0.6, 0, 2.6, 0.12, boardMaterial(`lodge|${name}`, 512, 74, (g, w, h) => {
+    g.fillStyle = '#4a2f1c';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#efe0b4';
+    fitText(g, name, w / 2, h / 2, w - 30, 46, 800, 'Georgia, serif');
+  }, '#4a2f1c'));
+  return finish(k.build());
+}
+
 // ------------------------------------------------- American summit buildings ----
 
 /**

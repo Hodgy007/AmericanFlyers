@@ -31,7 +31,7 @@ const mtWashington = buildClimb({
     trees: { beech: 0.3, spruce: 0.5, aspen: 0.12, shrub: 0.08 },
     fields: false,
     mountainScale: 3.0,
-    horizon: 'hills',
+    horizon: 'newengland',
     road: 'lane',
     barrier: 'none', // the Auto Road is unguarded over most of its length: steep drops, no rails
   },

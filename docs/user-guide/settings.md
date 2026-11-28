@@ -23,6 +23,8 @@ This page lists every setting, its default and range, and what it changes. Open 
 | AI rivals | Off | On or off | Rivals write fresh lines and remember your rides together. Needs an account. |
 | Speak their lines aloud | Off | On or off | Uses your browser's voice for the coach and rivals. |
 | Race commentary | On | On or off | A commentator calls the action in races. Needs sound on. See [Group rides, races and the commentator](events-and-commentary.md#the-race-commentator). |
+| Music style | Recorded | Recorded or Synth | Shown once the recorded theme and riding tracks are in the app: Recorded plays them, Synth always plays the built-in synthesised score. Changes smoothly while music plays. See [Sound and shifting](sound-and-shifting.md). |
+| Stage intro clips | On | On or off | A short silent film of the stage over the start of a ride or race, on the stages that have one. Shown once per stage each visit (never with reduced motion on); **Skip**, or any key, closes it, and the ride is not held up. |
 | Ride together | On | On or off | Show you to other signed-in riders on the same stage, and them to you. See [Riding together](riding-together.md). |
 
 Your kit colours (☰ Menu → 🎨 My kit, see [My kit](my-kit.md)) are saved with your settings too, but you change them in their own dialog. What you ride and wear from the [Garage](garage-and-credits.md) (`loadout`) is saved with your settings in the same way.

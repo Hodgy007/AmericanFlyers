@@ -4,6 +4,7 @@
 import { account } from './cloud/account';
 import type { Presence } from './cloud/presence';
 import { EMOTES } from './cloud/rideOns';
+import { teamCrest } from './teamArt';
 
 const KM_PER_MI = 1.609344;
 
@@ -71,7 +72,7 @@ export function initRidersUi(o: Options) {
    * Rows are kept between refreshes (keyed by id) and only their text changes,
    * so a button doesn't vanish under the pointer as the list updates.
    */
-  type RowInfo = { name: string; gap: string; stats: string; button?: { label: string; title: string; onClick: () => void }; color?: string; emotes?: boolean };
+  type RowInfo = { crest?: string; name: string; gap: string; stats: string; button?: { label: string; title: string; onClick: () => void }; color?: string; emotes?: boolean };
   function syncRows(container: HTMLElement, items: [string, RowInfo][], className: string) {
     const keep = new Set(items.map(([id]) => id));
     for (const el of [...container.children] as HTMLElement[]) if (!keep.has(el.dataset.id!)) el.remove();
@@ -82,6 +83,11 @@ export function initRidersUi(o: Options) {
         row.className = className;
         row.dataset.id = id;
         row.innerHTML = '<span class="rider-dot"></span><span class="rider-name"></span><span class="rider-gap"></span><span class="rider-stats"></span>';
+        // The name is a text node (updated in place) after the team's crest, if it has one.
+        const nameEl = row.querySelector('.rider-name')!;
+        nameEl.append(document.createTextNode(''));
+        const crest = info.crest ? teamCrest(info.crest) : null;
+        if (crest) nameEl.prepend(crest);
         const b = document.createElement('button');
         b.type = 'button';
         b.addEventListener('click', () => (row as HTMLElement & { act?: () => void }).act?.());
@@ -103,7 +109,7 @@ export function initRidersUi(o: Options) {
         }
       }
       if (info.color) row.style.setProperty('--team', info.color);
-      row.querySelector('.rider-name')!.textContent = info.name;
+      (row.querySelector('.rider-name')!.lastChild as Text).data = info.name;
       row.querySelector('.rider-gap')!.textContent = info.gap;
       row.querySelector('.rider-stats')!.textContent = info.stats;
       const b = row.querySelector('button')!;
@@ -159,6 +165,7 @@ export function initRidersUi(o: Options) {
       const watts = Math.round(t.wkg * o.riderKg());
       return [t.id, {
         name: t.name,
+        crest: t.name,
         color: t.color,
         gap: gapText(t.distance - me.distance, me.imperial),
         stats: `${t.riders} riders · ${t.wkg.toFixed(1)} W/kg (≈${watts} W for you) · ${(me.imperial ? kmh / KM_PER_MI : kmh).toFixed(1)} ${me.imperial ? 'mph' : 'km/h'}`,

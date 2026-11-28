@@ -16,7 +16,7 @@ This page lists every file and folder in the repository, with a one-line summary
 | `vercel.json` | Vercel settings: the functions' durations, the `/api/auth` rewrite to `api/auth-proxy.ts`, and the security headers. |
 | `api/` | The Vercel serverless functions: `ai.ts` (the AI coach's Claude and gateway calls) `auth-proxy.ts` (Neon Auth behind `/api/auth`) and `csp-report.ts` (Content-Security-Policy violation reports), plus their shared modules in `api/_lib/`. See below. |
 | `tests/` | Vitest unit tests (`unit/`) and Playwright end-to-end tests (`e2e/`). See [Testing](testing.md). |
-| `scripts/` | One-off tools: `bake-routes.mjs` (baked real roads), `gen-store-sql.mjs` (the store seed SQL), the terrain and horizon prep scripts, and `climb-guide-smoke.sh`. |
+| `scripts/` | One-off tools: `bake-routes.mjs` (baked real roads), `gen-store-sql.mjs` (the store seed SQL), the terrain and horizon prep scripts, `climb-guide-smoke.sh`, and the art-set scripts below (`stage-art.mjs`, `team-art.mjs`, `badge-art.mjs`, `stage-intros.mjs`, `music-files.mjs`, `horizon-files.mjs`). |
 | `.github/` | `workflows/ci.yml`: the GitHub Actions checks on every pull request. |
 | `README.md` | Features, browser support, local run instructions and the backend overview. |
 | `CLAUDE.md` | Project notes for AI coding assistants: commands, preferences, deployment and the backend. |
@@ -92,6 +92,10 @@ This page lists every file and folder in the repository, with a one-line summary
 | `draft.ts` | Drafting: the drag saved at a given gap behind another rider, and the rider just ahead. |
 | `ghost.ts` | Replays a past whole-stage ride as a ghost, and formats race times. |
 | `sound.ts` | Ride sounds made with Web Audio: wind, tyre hum, freewheel, crowds, beeps, shift clicks and the finish fanfare. |
+| `music.ts`, `musicFiles.ts` | The music: the synthesised theme and riding score, and (when `public/audio/music/theme.mp3` and `ride.mp3` exist and the Music style setting is Recorded) the recorded loops, played through the same bus and master gain so ducking and the volume setting still work; a recording fades in or out over 1 s and plays at 70% on a full climb. `musicFiles.ts` is generated (`npm run music:sync`). |
+| `stageIntros.ts`, `stageIntroUi.ts` | The stage intro clips: `stageIntros.ts` (generated, `npm run intros:sync`) lists the stages with `public/video/intros/<id>.mp4` and `-480.mp4`; `stageIntroUi.ts` (a lazy chunk) plays one full-screen over the ride's start, once per stage per session. |
+| `teamArt.ts`, `teamArtFiles.ts` | Pro-team crests: `public/images/teams/<slug>.webp` (slug = short name lowercased), shown before team names in results, standings and the riders list. `teamArtFiles.ts` is generated (`npm run teamart:sync`). |
+| `badgeArt.ts`, `badgeArtFiles.ts` | Achievement badge pictures, `public/images/badges/<slug>.webp` (slug = achievement name lowercased), laid over the emoji icon. `badgeArtFiles.ts` is generated (`npm run badges:sync`). |
 | `plans.ts` | The training plans and their progress logic. |
 | `plansUi.ts` | The training plans dialog. |
 | `onboarding.ts`, `onboardingState.ts` | The three-step first-ride guide (lazy), and the tiny "has it been done" check that stays in the entry chunk. |
@@ -197,3 +201,18 @@ The repository has no linter configuration. `tests/unit/` holds the Vitest unit 
 | `api/csp-report.ts` | Receives Content-Security-Policy violation reports at `/api/csp-report`: logs them, and forwards them to Sentry when a DSN is set. |
 | `api/_lib/*.ts` | Shared modules: the request handler, the Claude and gateway clients, the rider lookup, the response schemas and the prompts. |
 | `api/tsconfig.json` | TypeScript config for the functions (`tsc -p api`). |
+
+## Art availability sets
+
+Generated art is optional: every set of pictures, clips and recordings has a generated TypeScript file listing which files exist, and the app only ever requests a file that is in its set, so a missing file is never a 404 and the app looks as it did before the art arrived (an empty set changes nothing). Each has a `:list` script that prints what to generate (ids, names and descriptions to use as prompts) and a `:sync` script that rewrites the set from the files on disk. Run `:sync` after adding files, and commit the result.
+
+| Art | Files | Set | Scripts |
+| --- | --- | --- | --- |
+| Stage banners | `public/images/stages/<id>.webp` | `hub/stageArt.ts` | `stageart:list`, `stageart:sync` |
+| Team crests (128 px, transparent) | `public/images/teams/<slug>.webp` | `teamArtFiles.ts` | `teamart:list`, `teamart:sync` |
+| Achievement badges (128 px, transparent) | `public/images/badges/<slug>.webp` | `badgeArtFiles.ts` | `badges:list`, `badges:sync` |
+| Horizon panoramas (new kinds) | `public/textures/horizon/<kind>.webp` and `-low.webp` | `world/horizonFiles.ts` | `horizon:list`, `horizon:sync` |
+| Stage intro clips (1280x720, about 5 s) | `public/video/intros/<id>.mp4` and `<id>-480.mp4` | `stageIntros.ts` | `intros:list`, `intros:sync` |
+| Recorded music (about 60 s loops) | `public/audio/music/theme.mp3`, `ride.mp3` | `musicFiles.ts` | `music:list`, `music:sync` |
+
+Pictures laid over an emoji (badges, like the portraits in `ai/portraits.ts`) are an `<img>` that removes itself on error. Trim encoder padding from the music loops, or the loop point can click: an MP3 decoded with `decodeAudioData` is looped sample-exactly, but only if the file itself starts and ends on the loop point.

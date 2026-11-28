@@ -45,6 +45,8 @@ import { isDemoRide, leaderboardEligible, leaderboardNote, type RideFlags } from
 import { Presence } from './cloud/presence';
 import { initRidersUi } from './ridersUi';
 import { Ghost, raceTime } from './ghost';
+import { hasRecordedMusic } from './music';
+import { STAGE_INTROS } from './stageIntros';
 import { Sound } from './sound';
 import { Peloton } from './peloton';
 import { createRideSurroundings, parseUrlWind } from './rideSurroundings';
@@ -145,6 +147,7 @@ const drivetrain = new Drivetrain(); // keeps the legs in step with the wheels
 const zoneRefs = () => settings;
 let player: WorkoutPlayer | null = null;
 const sound = new Sound(settings.sound);
+sound.setMusicStyle(settings.musicStyle);
 const beeps = { step: undefined as unknown, left: Infinity };
 const peloton = new Peloton(); // computer-ridden pro teams
 onLazyError((msg) => toast(msg, 5000));
@@ -186,7 +189,7 @@ const raceSession = createRaceSession({
     void use(commentary, ({ m, commentator }) => run({
       reset: () => commentator.reset(),
       create: () => new m.RaceCommentary(commentator),
-      preload: () => m.ClipPlayer.preload(),
+      preload: (facts) => m.ClipPlayer.preload(facts),
     } satisfies CommentaryKit));
   },
   commentator: () => commentary.peek()?.commentator ?? null,
@@ -1161,6 +1164,21 @@ function stageNotHere(stage: Stage, retry: () => void): boolean {
   return true;
 }
 
+/**
+ * The stage's intro clip, over the world building underneath, when it has one and the rider wants it (Settings, reduced motion, once a session).
+ * The chunk loads only for a stage that has a clip, and the ride never waits for it.
+ */
+function showStageIntro(stage: Stage) {
+  if (!STAGE_INTROS.has(stage.id)) return;
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  const ctx = {
+    enabled: settings.stageIntros,
+    reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches || !!saveData,
+    small: matchMedia('(max-width: 768px)').matches || world.graphicsChoice === 'low',
+  };
+  void import('./stageIntroUi').then((m) => m.playStageIntro(stage, ctx)).catch(() => { /* no clip: the ride is unaffected */ });
+}
+
 function chooseStage(stage: Stage) {
   resetRide(); // capture the outgoing stage before replacing the course
   setStage(stage);
@@ -1265,6 +1283,7 @@ function openStages() {
 function beginRace(stage: Stage, tourStage: number | null = null) {
   if (stage.finish === null) return;
   if (stageNotHere(stage, () => beginRace(stage, tourStage))) return;
+  showStageIntro(stage);
   if (stage !== currentStage()) chooseStage(stage);
   else resetRide();
   raceSession.start(stage, tourStage);
@@ -1489,6 +1508,7 @@ async function openSettings() {
     else if (input) input.value = String(v);
   }
   $('difficulty-out').textContent = `${settings.difficulty}%`;
+  $('music-style-row').hidden = !hasRecordedMusic(); // only a choice once the recordings exist (src/musicFiles.ts)
   $<HTMLSelectElement>('graphics-choice').value = world.graphicsChoice; // per device, not a synced setting
   refreshGraphicsLabel();
   // The AI switches stay off until the small consent module is here (signed-out riders can't opt in);
@@ -1529,6 +1549,8 @@ $<HTMLDialogElement>('settings').addEventListener('close', () => {
     komPanel: data.get('komPanel') === 'on',
     commentary: data.get('commentary') === 'on',
     music: data.get('music') === 'on',
+    musicStyle: data.get('musicStyle') === 'synth' ? 'synth' : 'recorded',
+    stageIntros: data.get('stageIntros') === 'on',
     aiCoach: data.get('aiCoach') === 'on',
     aiRivals: data.get('aiRivals') === 'on',
     coachVoice: data.get('coachVoice') === 'on',
@@ -1545,6 +1567,7 @@ $<HTMLDialogElement>('settings').addEventListener('close', () => {
   updateMapMenu();
   applyProTeams(settings.proTeams, wasProTeams);
   sound.setMusic(settings.music); // the Music switch, like the ☰ Menu's
+  sound.setMusicStyle(settings.musicStyle);
   updateMusicMenu();
   syncMusic();
   if (!settings.rideTogether) presence.leave();
@@ -2119,6 +2142,7 @@ onAccountChange(async (a) => {
       trainerControl.resendGrade();
       setSound(settings.sound);
       sound.setMusic(settings.music); // (settings was replaced above, so setMusic() would skip as "unchanged")
+      sound.setMusicStyle(settings.musicStyle);
       updateMusicMenu();
       syncMusic();
       updateGearPanel();
@@ -2174,6 +2198,7 @@ function startFromHub(c: { stageId: string; workoutId: string | null }, mode: Ri
   const stage = stageById(c.stageId);
   if (stageNotHere(stage, () => startFromHub(c, mode))) return; // (the hub stays up, its Ride button pulsing, until the road is here)
   leaveHub();
+  showStageIntro(stage);
   if (player) stopWorkout();
   if (mode === 'race' && stage.finish !== null && !c.workoutId) { beginRace(stage, tourStageNumber(stage.id)); return; } // Race: the pro teams on the start line
   if (stage !== currentStage()) chooseStage(stage); // (this also starts the ride afresh)

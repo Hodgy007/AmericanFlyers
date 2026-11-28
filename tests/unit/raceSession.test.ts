@@ -6,7 +6,7 @@ import { ME, type PanelData, type ResultRow } from '../../src/race';
 import type { EventRow } from '../../src/cloud/events';
 import { EVENT_REF_WKG } from '../../src/eventSession';
 import {
-  createRaceSession, lobbyDue, nextTourStage, raceSnapshot, raceStartMessage, riderResult, tourLeadMessage,
+  createRaceSession, lobbyDue, nextTourStage, raceClipFacts, raceSnapshot, raceStartMessage, riderResult, tourLeadMessage,
   type CommentaryKit, type RaceCommentaryLike, type RaceSessionDeps,
 } from '../../src/raceSession';
 import { stageById } from '../../src/routes/library';
@@ -205,7 +205,7 @@ describe('the commentator for a race', () => {
     a(t.kit);
     expect(t.kit.reset).not.toHaveBeenCalled();
   });
-  it('preloads the voice clips once, only when commentary is wanted', () => {
+  it('preloads the voice clips only when commentary is wanted, with this race\'s facts', () => {
     const t = setup({ commentaryWanted: false });
     t.session.start(stage, null);
     t.loadCommentary();
@@ -213,9 +213,16 @@ describe('the commentator for a race', () => {
     t.state.wanted = true;
     t.session.start(stage, null);
     t.loadCommentary();
-    t.session.start(stage, null);
-    t.loadCommentary();
     expect(t.kit.preload).toHaveBeenCalledTimes(1);
+    expect(t.kit.preload).toHaveBeenCalledWith(raceClipFacts(t.session.race!));
+    expect(raceClipFacts(t.session.race!).tour).toBe(false);
+  });
+  it('tells the preload when a race is a tour stage', () => {
+    const t = setup({ tour: null });
+    t.state.wanted = true;
+    t.session.start(stage, 1);
+    t.loadCommentary();
+    expect(vi.mocked(t.kit.preload).mock.calls[0][0].tour).toBe(true);
   });
 });
 

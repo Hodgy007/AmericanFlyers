@@ -6,6 +6,19 @@ The repository has no tags, so each group is named for the pull request that mer
 
 ## Unreleased
 
+### Higgsfield round 2: kits, crests, badges, horizons, stage intros, music, coach lines, landmarks
+
+- **Pro-team kits and crests.** Each of the 12 pro teams has its own jersey and trim colours and pattern on the riders (`Team.kit` and `pattern` in `src/peloton.ts`), and a crest (`public/images/teams/`, 128 px WebP) beside its name in race results, events and the riders list. `npm run teamart:list` / `teamart:sync`.
+- **Badge art** for all 33 achievements (`public/images/badges/`), shown over the emoji in the hub and profile. `npm run badges:list` / `badges:sync`.
+- **Five regional horizons**: `coast` (Pacific Coast), `moors` (Harrogate, Kestrel Vale), `newengland` (Mount Washington), `california` (Mount Diablo) and `provence` (Ventoux), with measured ridge lines; a missing file falls back to `hills`. `npm run horizon:sync`.
+- **Stage intro clips** (`public/video/intros/`, 5 s, 720p and 480p, muted) for Morgul-Bismark, Tour of the Moon, Hell of the West, Stelvio and Ventoux: shown once per stage per session, skippable, off with reduced motion, data saver or the new **Stage intros** setting. `npm run intros:list` / `intros:sync`.
+- **Recorded music**: a menu theme and a riding track (`public/audio/music/`, 60 s loops) through the same mixer as the synth music, with a **Music style** setting to keep the synth. `npm run music:sync`.
+- **46 more coach lines** for warm-ups, settling in, climbs, efforts, recoveries, cool-downs and the last kilometre, all recorded in the coach's voice (`voiceClips.ts`: 137 of 137).
+- **Four more modelled landmarks**: the Simpson memorial, the alpine chalet, the Virginia capitol and the market cross (`MONUMENT_GLB`, about 0.35 to 0.5 MB each). A new test (`tests/unit/landmarkModels.test.ts`) checks each modelled monument's footprint against the code-built one; it found the village church too big, so its scale is now 0.4.
+- **The Echo Lake lodge model has its name board again** (`sign: true`, posts in front of the model).
+- **Commentary clips load per race**: only the calls a race can make are fetched, when the browser is idle.
+- Credits spent in Higgsfield, roughly: landmarks 38, horizons 2.5, crests 6, badges 16.5, coach lines 7, stage intros 65, music 17.5 (about 153).
+
 ### Higgsfield round: portraits, voices, stage banners, share card, landmarks, fourth hero
 
 - **Share card.** The `og:image` and `twitter:image` are now `public/images/og-card.jpg`.

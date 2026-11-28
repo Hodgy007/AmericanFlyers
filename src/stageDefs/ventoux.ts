@@ -29,7 +29,7 @@ const ventoux = buildClimb({
     trees: { oak: 0.3, pine: 0.4, beech: 0.3 },
     fields: false,
     mountainScale: 1.6,
-    horizon: 'hills',
+    horizon: 'provence',
     road: 'alpine',
     barrier: 'stone',
   },

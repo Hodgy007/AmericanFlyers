@@ -4,7 +4,7 @@
 // then simply not found in VOICE_CLIPS (voiceClips.ts) and the line falls back to the browser's voice.
 // AI-written lines and lines with numbers worked in are never listed: they are always spoken by speechSynthesis.
 
-import { CANNED_TIPS, COACH_PLAN_LINES } from './canned.js';
+import { CANNED_TIPS, COACH_EXTRA_PLAN_LINES, COACH_PLAN_LINES } from './canned.js';
 import { RIVALS } from './rivals.js';
 import { RIVAL_TRIGGERS } from './types.js';
 
@@ -52,6 +52,7 @@ export function allVoiceLines(): VoiceLine[] {
   }
   for (const list of Object.values(CANNED_TIPS)) for (const line of list) raw.push([COACH_VOICE, line]);
   for (const line of COACH_PLAN_LINES) raw.push([COACH_VOICE, line]);
+  for (const line of COACH_EXTRA_PLAN_LINES) raw.push([COACH_VOICE, line]);
   const seen = new Set<string>();
   const out: VoiceLine[] = [];
   for (const [speaker, text] of raw) {

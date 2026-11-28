@@ -29,7 +29,7 @@ const mtDiablo = buildClimb({
     trees: { oak: 0.5, pine: 0.2, shrub: 0.3 },
     fields: false,
     mountainScale: 1.8,
-    horizon: 'hills',
+    horizon: 'california',
     road: 'park',
   },
   landmarks: [

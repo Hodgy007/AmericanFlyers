@@ -9,6 +9,27 @@
 // stays in time however slow the frame rate goes, and every scheduled node is
 // registered so `stop()` can cut it dead.
 
+import { MUSIC_FILES } from './musicFiles';
+
+export type MusicPiece = 'theme' | 'ride';
+/** The Settings choice: the recorded tracks when they exist, or always the synthesised score. */
+export type MusicStyle = 'recorded' | 'synth';
+
+/** Where a recorded track is served from. */
+export const musicUrl = (piece: MusicPiece) => `/audio/music/${piece}.mp3`;
+
+/** Whether a piece plays from its recording: that is the choice, and the file is there. */
+export const useRecorded = (style: MusicStyle, piece: MusicPiece, files: ReadonlySet<string> = MUSIC_FILES) => style === 'recorded' && files.has(piece);
+
+/** Whether any recording exists at all (the Settings choice only means something then). */
+export const hasRecordedMusic = (files: ReadonlySet<string> = MUSIC_FILES) => files.size > 0;
+
+/** How loud a recording plays on a climb, 0..1 of its level: a little under the flat, echoing the synthesised score's sparse climb mix. */
+export const climbMix = (climb: number) => 1 - 0.3 * Math.max(0, Math.min(1, climb));
+
+/** Seconds a recording takes to fade in or out. */
+export const CROSSFADE_S = 1;
+
 const LOOKAHEAD_S = 0.25; // how far ahead notes are written to the audio clock
 const TICK_MS = 60;
 
@@ -65,10 +86,17 @@ export class Music {
   private bus: GainNode | null = null;
   private comp: DynamicsCompressorNode | null = null;
   private timer = 0;
-  private playing: 'theme' | 'ride' | null = null;
+  private playing: MusicPiece | null = null;
   private level = 0.5;
   private enabled = true;
-  private take: 'theme' | 'ride' = 'theme';
+  private take: MusicPiece = 'theme';
+  private style: MusicStyle = 'recorded';
+  private files: ReadonlySet<string> = MUSIC_FILES;
+  // Recorded tracks: decoded once, then looped through `bus` (so the level, the compressor and the master's duck all apply).
+  private buffers = new Map<MusicPiece, AudioBuffer>();
+  private loading = new Map<MusicPiece, Promise<void>>();
+  private failed = new Set<MusicPiece>();
+  private rec: { piece: MusicPiece; src: AudioBufferSourceNode; gain: GainNode } | null = null;
   // The next note slots (audio-clock times and bar/beat positions).
   private nextTime = 0;
   private bar = 0;
@@ -76,7 +104,13 @@ export class Music {
   // Riding intensity, written by main from the ride numbers: 0 = coasting,
   // 1 = hard; `climb` 0..1 strips the riding score back to a loping, low pulse.
   intensity = 0.4;
-  climb = 0;
+  private climbNow = 0;
+  /** 0..1: how steep the road is; the synthesised score thins out and a recording plays a little quieter. */
+  get climb() { return this.climbNow; }
+  set climb(v: number) {
+    this.climbNow = v;
+    if (this.rec && this.ctx) this.rec.gain.gain.setTargetAtTime(climbMix(v), this.ctx.currentTime, 0.8);
+  }
   private nodes = new Set<AudioScheduledSourceNode>();
 
   constructor(ctx: AudioContext, destination: AudioNode) {
@@ -116,24 +150,111 @@ export class Music {
   }
 
 /** Starts a piece from the top; safe to call when it's already playing (it just continues). */
-  play(piece: 'theme' | 'ride') {
+  play(piece: MusicPiece) {
     if (!this.ctx) return;
     if (this.playing === piece) return;
     const settled = this.playing !== null; // the old piece is audible: don't let its tail ring over the new one
+    const wasRecorded = !!this.rec;
     this.playing = piece;
     this.take = piece;
     this.bar = 0;
     this.beat = 0;
+    if (useRecorded(this.style, piece, this.files) && !this.failed.has(piece)) {
+      const buf = this.buffers.get(piece);
+      if (buf) {
+        // Straight onto the recording: the synthesised piece (if it is on) rings out, the old recording crossfades.
+        this.stopClock();
+        this.startRecorded(piece, buf);
+        this.applyLevel(0.6);
+        return;
+      }
+      void this.load(piece).then(() => this.recordedReady(piece)); // the synthesised piece covers the wait
+    }
+    this.fadeOutRecorded();
     this.nextTime = this.ctx.currentTime + 0.15;
-    if (settled) { this.bus!.gain.setValueAtTime(0, this.ctx.currentTime); this.stopClock(); }
+    if (settled && !wasRecorded) { this.bus!.gain.setValueAtTime(0, this.ctx.currentTime); this.stopClock(); }
     this.applyLevel(0.6);
     this.startClock();
+  }
+
+  /** Chooses between the recordings and the synthesised score; takes effect at once for what is playing. */
+  setStyle(style: MusicStyle) {
+    if (style === this.style) return;
+    this.style = style;
+    const piece = this.playing;
+    if (!piece || !this.ctx) return;
+    if (useRecorded(style, piece, this.files) && !this.failed.has(piece)) {
+      const buf = this.buffers.get(piece);
+      if (buf) { this.stopClock(); this.startRecorded(piece, buf); } else void this.load(piece).then(() => this.recordedReady(piece));
+    } else if (this.rec) {
+      this.fadeOutRecorded();
+      this.nextTime = this.ctx.currentTime + 0.15;
+      this.bar = 0;
+      this.beat = 0;
+      this.startClock();
+    }
+  }
+
+  /** A recording has finished loading: swap the synthesised piece covering for it, if that piece is still the one playing. */
+  private recordedReady(piece: MusicPiece) {
+    const buf = this.buffers.get(piece);
+    if (!buf || this.playing !== piece || this.rec?.piece === piece || !useRecorded(this.style, piece, this.files)) return;
+    this.stopClock();
+    this.startRecorded(piece, buf);
+  }
+
+  /** Fetches and decodes a recording once; a file that can't be had is remembered as failed so the synthesised score stays. */
+  private load(piece: MusicPiece): Promise<void> {
+    let p = this.loading.get(piece);
+    if (!p) {
+      p = (async () => {
+        try {
+          const res = await fetch(musicUrl(piece));
+          if (!res.ok) throw new Error(String(res.status));
+          this.buffers.set(piece, await this.ctx!.decodeAudioData(await res.arrayBuffer()));
+        } catch {
+          this.failed.add(piece);
+        }
+      })();
+      this.loading.set(piece, p);
+    }
+    return p;
+  }
+
+  /** Loops a recording seamlessly through the bus, fading in over a second as any other recording fades out. */
+  private startRecorded(piece: MusicPiece, buf: AudioBuffer) {
+    const ctx = this.ctx!;
+    this.fadeOutRecorded();
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(climbMix(this.climbNow), now + CROSSFADE_S);
+    src.connect(gain).connect(this.bus!);
+    src.start(now + 0.02);
+    this.rec = { piece, src, gain };
+  }
+
+  /** Fades the recording that is playing out over a second and lets it go. */
+  private fadeOutRecorded() {
+    const r = this.rec;
+    if (!r || !this.ctx) return;
+    this.rec = null;
+    const now = this.ctx.currentTime;
+    r.gain.gain.cancelScheduledValues(now);
+    r.gain.gain.setValueAtTime(r.gain.gain.value, now);
+    r.gain.gain.linearRampToValueAtTime(0, now + CROSSFADE_S);
+    try { r.src.stop(now + CROSSFADE_S + 0.05); } catch { /* already stopped */ }
+    r.src.onended = () => { r.src.disconnect(); r.gain.disconnect(); };
   }
 
   stop() {
     this.playing = null;
     this.applyLevel(0.35);
     this.stopClock();
+    this.fadeOutRecorded();
   }
 
   /** Parks the current piece without cutting it off: the caller resumes with `play`. */
@@ -141,6 +262,7 @@ export class Music {
     if (!this.playing) return;
     this.playing = null;
     this.applyLevel(0.12); // a beat to duck under a new piece or a voice
+    this.fadeOutRecorded();
   }
 
   private startClock() {

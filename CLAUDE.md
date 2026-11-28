@@ -17,7 +17,7 @@ Browser-based 3D indoor cycling app (Vite + TypeScript + Three.js) that connects
 ## Deployment
 
 - Vercel project `americanflyers` (team "hodgy007's projects") builds `main` automatically on every push.
-- Google sign-in on Vercel previews: Neon Auth only redirects to trusted domains, and wildcards must be a whole leftmost label. When opening a PR, add that branch's fixed preview URL (`https://americanflyers-git-<branch-with-slashes-as-dashes>-hodgy007s-projects.vercel.app`) to Neon Auth's trusted domains, and remove it after merging.
+- Google sign-in on Vercel previews: Neon Auth only redirects to trusted domains, and wildcards must be a whole leftmost label. When opening a PR, add that branch's fixed preview URL to Neon Auth's trusted domains, and remove it after merging. Take the URL from the vercel[bot] comment on the PR (the Preview link): it is `https://americanflyers-git-<branch-with-slashes-as-dashes>-hodgy007s-projects.vercel.app` only for short branch names; for longer ones Vercel cuts the branch part and adds a hash (e.g. `claude/project-thread-diklel` became `americanflyers-git-claude-project-thr-e53495-hodgy007s-projects.vercel.app`).
 
 ## Backend
 
@@ -34,6 +34,6 @@ Models and textures in `public/models/` and `public/textures/` come from Higgsfi
 4. `higgsfield workspace set <id>` if it says "No workspace selected" (`higgsfield workspace list`); `higgsfield account status` shows plan and credits.
 5. Pick and price before spending: `higgsfield model get <job_type> --json`, `higgsfield generate cost <job_type> --prompt … --image-references <file>`, then `higgsfield generate create <job_type> … --wait --json`. Confirm the credit spend with the user first.
 
-The asset pipeline that matches `public/models/README.md`: `gpt_image_2_5` (front view, plain background, orthographic; 0.25–1 credit) → `tripo_h3_1_image_to_3d` (9 credits, `geometry_quality detailed`, `face_limit` ~15000) or `tripo_h3_1_multiview_to_3d` (9) with views from `3d_jutsu_angles` (2.5). Then shrink with `npx @gltf-transform/cli resize`/`webp`/`simplify` — no Draco or Meshopt, the app has no decoder.
+The asset pipeline that matches `public/models/README.md`: `gpt_image_2_5` (front view, plain background, orthographic; 0.25–1 credit) → `tripo_h3_1_image_to_3d` (9 credits, `geometry_quality detailed`, `face_limit` ~15000) or `tripo_h3_1_multiview_to_3d` (9) with views from `3d_jutsu_angles` (2.5). Then shrink with `npx @gltf-transform/cli resize`/`webp`/`simplify` and pack with `meshopt` (the app's `gltfLoader()` has the Meshopt decoder; no Draco). Tripo meshes face +x: turn them -90 degrees about y in the file (see `public/models/README.md`).
 
 Credentials live at `~/.config/higgsfield/credentials.json` (`HIGGSFIELD_CREDENTIALS_PATH` overrides it) and last about a day; never copy them, tokens or auth codes into the repo, `kilo.json` or a commit. `kilo.json`'s `higgsfield` MCP entry is for users' local clients only; it needs a browser for OAuth and is not how Cloud workspaces generate. Keep generated originals in `scripts/.cache/` (gitignored), and only the final `.glb` in `public/models/`.
