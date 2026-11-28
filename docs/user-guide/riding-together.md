@@ -43,7 +43,7 @@ Ride-ons you haven't seen are kept for a day at most. Banned riders' ride-ons ar
 
 ## Pro teams
 
-Choose **With pro teams** in the hub (or switch **Pro teams** on in ☰ Menu or ⚙ Settings) and five computer-ridden pro teams ride the stage with you. They are off by default: the ride mode is **Solo** until you pick them. Each rides two by two in its own kit at a steady pace: 2.0, 2.6, 3.1, 3.6 and 4.2 W/kg, slowing on the climbs and flying down the descents like you do. The front rider's tag shows the team and its pace.
+Choose **With pro teams** in the hub (or switch **Pro teams** on in ☰ Menu or ⚙ Settings) and five computer-ridden pro teams ride the stage with you. They are off by default: the ride mode is **Solo** until you pick them. Each rides two by two in its own kit (colours and jersey design echo the real team it spoofs, and a small crest shows beside the team name in results and the Riders list where one exists) at a steady pace: 2.0, 2.6, 3.1, 3.6 and 4.2 W/kg, slowing on the climbs and flying down the descents like you do. The front rider's tag shows the team and its pace.
 
 The team names are affectionate near-misses of the real ones (*Plasma | Lease-a-Trike*, *INEPTOS Grenadines*, *Scandal Quick-Slip*, *UAE Team Emigrates* and more). The riders are made up.
 

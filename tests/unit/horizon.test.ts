@@ -1,9 +1,12 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { STAGES, stageById } from '../../src/stages';
-import { RING_RADIUS, bandOffset, bandShape, horizonFor, horizonUrl, ridgeDegrees, type HorizonKind } from '../../src/world/horizon';
+import { HORIZON_FILES } from '../../src/world/horizonFiles';
+import { HORIZON_FALLBACK, RING_RADIUS, bandOffset, bandShape, horizonFor, horizonUrl, ridgeDegrees, type HorizonKind } from '../../src/world/horizon';
 
-const KINDS: HorizonKind[] = ['alps', 'pyrenees', 'rockies', 'desert', 'hills'];
+const BASE_KINDS: HorizonKind[] = ['alps', 'pyrenees', 'rockies', 'desert', 'hills'];
+const NEW_KINDS: HorizonKind[] = ['coast', 'moors', 'newengland', 'california', 'provence'];
+const KINDS: HorizonKind[] = [...BASE_KINDS, ...NEW_KINDS];
 
 describe('which horizon a stage gets', () => {
   const want: Record<string, string> = {
@@ -28,9 +31,28 @@ describe('which horizon a stage gets', () => {
     'hotw-tour-of-the-moon': 'desert',
   };
 
-  it('names a panorama for every built-in stage', () => {
-    for (const s of STAGES) expect(horizonFor(s.scenery), s.id).toBe(want[s.id]);
+  it('names a panorama for every built-in stage (the new ones fall back to hills until their files exist)', () => {
+    for (const s of STAGES) expect(horizonFor(s.scenery, new Set()), s.id).toBe(want[s.id]);
     expect(Object.keys(want).sort()).toEqual(STAGES.map((s) => s.id).sort());
+  });
+
+  it('asks for the new regional panoramas once their files are in the set', () => {
+    const all = new Set<string>(NEW_KINDS);
+    const asked: Record<string, string> = {
+      'pacific-coast': 'coast', 'harrogate-worlds': 'moors', 'kestrel-vale': 'moors', 'kestrel-vale-loop': 'moors', 'kestrel-vale-grand': 'moors', 'kestrel-vale-raven-scar': 'moors', 'kestrel-vale-lakeside': 'moors',
+      'mt-washington': 'newengland', 'mt-diablo': 'california', ventoux: 'provence',
+    };
+    for (const s of STAGES) expect(horizonFor(s.scenery, all), s.id).toBe(asked[s.id] ?? want[s.id]);
+    // One kind present, the others still fall back.
+    expect(horizonFor(stageById('ventoux').scenery, new Set(['provence']))).toBe('provence');
+    expect(horizonFor(stageById('mt-diablo').scenery, new Set(['provence']))).toBe('hills');
+  });
+
+  it('only generated files are in the availability set, and every new kind has a fallback', () => {
+    for (const k of NEW_KINDS) expect(HORIZON_FALLBACK[k], k).toBe('hills');
+    for (const k of HORIZON_FILES) {
+      for (const low of [false, true]) expect(existsSync(`public${horizonUrl(k as HorizonKind, low)}`), `${k} ${low}`).toBe(true);
+    }
   });
 
   it('follows the scenery when it says so, and finds one for a route that does not', () => {
@@ -42,7 +64,7 @@ describe('which horizon a stage gets', () => {
   });
 
   it('ships every panorama it can ask for, full and half size', () => {
-    for (const k of KINDS) {
+    for (const k of BASE_KINDS) {
       for (const low of [false, true]) expect(existsSync(`public${horizonUrl(k, low)}`), horizonUrl(k, low)).toBe(true);
     }
   });

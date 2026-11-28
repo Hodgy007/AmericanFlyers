@@ -3,6 +3,8 @@
 // and flying down the descents like you do. The team names are (lovingly)
 // comedic near-misses of real ones; the riders are made up.
 
+import { modelKit } from './kit';
+import { DEFAULT_STYLE, type BikeStyle, type PatternStyle } from './garage/style';
 import { gradeAt, headingAt, currentStage } from './course';
 import { DEFAULT_PARAMS, airDensityAt, stepSpeed } from './physics';
 import { limitCornerSpeed } from './cornering';
@@ -24,24 +26,45 @@ export type RaceConditions = 'personal' | 'event';
 export interface Team {
   name: string;
   short: string; // on name tags
-  color: string; // jersey and frame
+  color: string; // minimap dots and name tags
   frame: string;
+  /** The rider's kit: [jersey, trim] (shorts and sleeves), a parody of the real team's colours. */
+  kit: [string, string];
+  /** The jersey design (src/garage/style.ts). */
+  pattern: PatternStyle;
 }
 
 export const TEAMS: Team[] = [
-  { name: 'UAE Team Emigrates', short: 'Emigrates', color: '#f4f4f4', frame: '#c8102e' },
-  { name: 'Plasma | Lease-a-Trike', short: 'Plasma', color: '#ffd200', frame: '#111111' },
-  { name: 'INEPTOS Grenadines', short: 'Ineptos', color: '#1b2a4a', frame: '#c8102e' },
-  { name: 'Scandal Quick-Slip', short: 'Quick-Slip', color: '#1e64c8', frame: '#ffffff' },
-  { name: 'Little-Trek', short: 'Little-Trek', color: '#c8102e', frame: '#0a1a3a' },
-  { name: 'EZ Procrastination–EasyToast', short: 'EZ', color: '#ff4fa3', frame: '#1c2b5a' },
-  { name: 'Red Mule–BORE–hanggrohe', short: 'Red Mule', color: '#1a2340', frame: '#d4002a' },
-  { name: 'Moviestar', short: 'Moviestar', color: '#0a3d91', frame: '#7ac143' },
-  { name: 'Groupie–FDJ', short: 'Groupie', color: '#2a6ee0', frame: '#e02a2a' },
-  { name: 'Coffeedis', short: 'Coffeedis', color: '#d6001c', frame: '#ffffff' },
-  { name: 'Alpaca–Deceuncle', short: 'Alpaca', color: '#1f8fb8', frame: '#0f1d2e' },
-  { name: 'Bahrain Vicarious', short: 'Vicarious', color: '#b8001f', frame: '#c9a227' },
+  { name: 'UAE Team Emigrates', short: 'Emigrates', color: '#f4f4f4', frame: '#c8102e', kit: ['#f4f4f4', '#c8102e'], pattern: 'hoops' },
+  { name: 'Plasma | Lease-a-Trike', short: 'Plasma', color: '#ffd200', frame: '#111111', kit: ['#ffd200', '#111111'], pattern: 'plain' },
+  { name: 'INEPTOS Grenadines', short: 'Ineptos', color: '#1b2a4a', frame: '#c8102e', kit: ['#1b2a4a', '#c8102e'], pattern: 'stripes' },
+  { name: 'Scandal Quick-Slip', short: 'Quick-Slip', color: '#1e64c8', frame: '#ffffff', kit: ['#1e64c8', '#f2f6ff'], pattern: 'chevrons' },
+  { name: 'Little-Trek', short: 'Little-Trek', color: '#c8102e', frame: '#0a1a3a', kit: ['#c8102e', '#0a2a6a'], pattern: 'stripes' },
+  { name: 'EZ Procrastination–EasyToast', short: 'EZ', color: '#ff4fa3', frame: '#1c2b5a', kit: ['#ff4fa3', '#1c2b5a'], pattern: 'dots' },
+  { name: 'Red Mule–BORE–hanggrohe', short: 'Red Mule', color: '#1a2340', frame: '#d4002a', kit: ['#1a2340', '#d4002a'], pattern: 'chevrons' },
+  { name: 'Moviestar', short: 'Moviestar', color: '#0a3d91', frame: '#7ac143', kit: ['#0a3d91', '#7ac143'], pattern: 'plain' },
+  { name: 'Groupie–FDJ', short: 'Groupie', color: '#2a6ee0', frame: '#e02a2a', kit: ['#2a6ee0', '#ffffff'], pattern: 'hoops' },
+  { name: 'Coffeedis', short: 'Coffeedis', color: '#d6001c', frame: '#ffffff', kit: ['#d6001c', '#ffffff'], pattern: 'chevrons' },
+  { name: 'Alpaca–Deceuncle', short: 'Alpaca', color: '#1f8fb8', frame: '#0f1d2e', kit: ['#1f8fb8', '#f4f7fa'], pattern: 'stripes' },
+  { name: 'Bahrain Vicarious', short: 'Vicarious', color: '#b8001f', frame: '#c9a227', kit: ['#b8001f', '#c9a227'], pattern: 'chevrons' },
 ];
+
+const teamStyles = new Map<string, BikeStyle>();
+
+/** The bike and clothes a team rides in: the standard bike with the team's jersey design (one shared object per team). */
+export function teamStyle(team: Team): BikeStyle {
+  let st = teamStyles.get(team.name);
+  if (!st) teamStyles.set(team.name, st = { ...DEFAULT_STYLE, pattern: team.pattern });
+  return st;
+}
+
+/** The rigged rider's kit colours for a team ([navy slot, red slot]; see modelKit). */
+const teamKits = new Map<string, [string, string]>();
+export function teamKit(team: Team): [string, string] {
+  let k = teamKits.get(team.name);
+  if (!k) teamKits.set(team.name, k = modelKit(team.kit[0], team.kit[1]));
+  return k;
+}
 
 const FIRST_NAMES = ['Hugo', 'Luca', 'Jan', 'Matteo', 'Sven', 'Diego', 'Tom', 'Kasper', 'Nils', 'Rui', 'Marco', 'Felix',
   'Oscar', 'Theo', 'Arne', 'Bruno', 'Pierre', 'Lars', 'Enzo', 'Joris', 'Milan', 'Emil', 'Paco', 'Bram', 'Gus', 'Otto'];
@@ -216,6 +239,8 @@ export class Peloton {
           team: g.team.name,
           jersey: g.team.color,
           frame: g.team.frame,
+          kit: teamKit(g.team),
+          style: teamStyle(g.team),
           lane: echelonLane(r.row, r.side, shift), // two by two, just right of centre (a diagonal in a crosswind)
         });
       }
@@ -240,6 +265,8 @@ export class Peloton {
         team: team.name,
         jersey: team.color,
         frame: team.frame,
+        kit: teamKit(team),
+        style: teamStyle(team),
         lane: s.lane,
       });
     }

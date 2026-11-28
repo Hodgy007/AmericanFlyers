@@ -2,6 +2,7 @@ import type { PlanProgress } from './plans';
 import type { Kit } from './kit';
 import type { TourProgress } from './tour';
 import type { Loadout } from './garage/catalogue';
+import type { MusicStyle } from './music';
 
 export type Units = 'metric' | 'imperial';
 export type TimeOfDay = 'auto' | 'dawn' | 'day' | 'dusk' | 'night';
@@ -23,6 +24,8 @@ export interface Settings {
   ghost: boolean; // race the ghost of your best ride on the stage
   sound: boolean; // wind, crowds, beeps
   music: boolean; // the theme tune and the riding score (src/music.ts); also needs sound on
+  musicStyle: MusicStyle; // 'recorded' uses the recorded tracks where they exist, 'synth' always the synthesised score
+  stageIntros: boolean; // a short clip over the loading of a stage that has one (src/stageIntrosUi.ts)
   virtualShifting: boolean; // choose your gear; the trainer's resistance follows it
   plan: PlanProgress | null; // the training plan being followed
   hudPosition: 'left' | 'center' | 'right'; // where the data blocks sit
@@ -59,6 +62,8 @@ export const DEFAULT_SETTINGS: Settings = {
   ghost: true,
   sound: true,
   music: true,
+  musicStyle: 'recorded', // recorded where the files exist (src/musicFiles.ts), else synthesised
+  stageIntros: true,
   virtualShifting: false,
   plan: null,
   hudPosition: 'center',
@@ -137,6 +142,8 @@ export function normalizeSettings(value: unknown, defaults: Settings = DEFAULT_S
     ghost: bool(s.ghost, defaults.ghost),
     sound: bool(s.sound, defaults.sound),
     music: bool(s.music, defaults.music),
+    musicStyle: oneOf(s.musicStyle, ['recorded', 'synth'] as const, defaults.musicStyle),
+    stageIntros: bool(s.stageIntros, defaults.stageIntros),
     virtualShifting: bool(s.virtualShifting, defaults.virtualShifting),
     plan: validPlan(s.plan) ?? defaults.plan,
     hudPosition: oneOf(s.hudPosition, ['left', 'center', 'right'] as const, defaults.hudPosition),

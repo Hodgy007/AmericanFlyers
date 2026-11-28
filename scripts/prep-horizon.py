@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
-NAMES = ['alps', 'pyrenees', 'rockies', 'desert', 'hills']
+NAMES = ['alps', 'pyrenees', 'rockies', 'desert', 'hills', 'coast', 'moors', 'newengland', 'california', 'provence']
 
 
 def clean(im: Image.Image) -> Image.Image:

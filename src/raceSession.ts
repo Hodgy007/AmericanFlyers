@@ -8,7 +8,7 @@
 // event finish card's table, and what showFinish() does with the finish (the card, the AI debrief, the share button).
 // The rules about events (the clock, who is dropped, the strip's wording) are in eventSession.ts, the engines in race.ts and tour.ts.
 
-import type { RaceCommentary, RaceSnapshot } from './commentary';
+import type { RaceClipFacts, RaceCommentary, RaceSnapshot } from './commentary';
 import type { EventRow } from './cloud/events';
 import {
   DropWatcher, EVENT_REF_WKG, GROUP_RIDE_OVER_MESSAGE, activeEvent, dropMessage, eventHolding, eventOver, groupRideStatus, joinMessage, lobbyStatus,
@@ -67,6 +67,18 @@ export function raceSnapshot(race: Pick<LiveRace, 'course' | 'tourStage'>, panel
   };
 }
 
+/** What a race says about itself, so only the voice clips it can use are fetched (commentary.ts's `clipKeysFor`). */
+export function raceClipFacts(race: Pick<LiveRace, 'course' | 'tourStage'>): RaceClipFacts {
+  const finish = race.course.finish;
+  const summits = race.course.lines.filter((l) => l.kind === 'summit').map((l) => l.d);
+  return {
+    lengthM: finish,
+    summits: summits.length > 0,
+    summitFinish: summits.some((d) => d <= finish && finish - d <= 500), // as RaceCommentary decides it
+    tour: race.tourStage !== null,
+  };
+}
+
 // ---------------------------------------------------------------- session ----
 
 /** The race commentator for one race, as the session uses it (src/commentary.ts's `RaceCommentary`). */
@@ -78,8 +90,8 @@ export interface CommentaryKit {
   reset(): void;
   /** A new `RaceCommentary` on that commentator. */
   create(): RaceCommentaryLike;
-  /** Starts fetching the voice clips. */
-  preload(): void;
+  /** Starts fetching the voice clips this race can use (each key is only fetched once, however many races). */
+  preload(facts: RaceClipFacts): void;
 }
 
 /** The commentator's switch and tick (src/commentary.ts's `Commentator`), once it has loaded. */
@@ -176,7 +188,6 @@ export function createRaceSession(deps: RaceSessionDeps): RaceSession {
   let race: LiveRace | null = null;
   let event: JoinedEvent | null = null;
   let commentary: RaceCommentaryLike | null = null;
-  let clipsPreloaded = false;
 
   /** Wires a new race to the beeps and the commentator (single races, tour stages and events). */
   function attach(r: LiveRace) {
@@ -189,7 +200,7 @@ export function createRaceSession(deps: RaceSessionDeps): RaceSession {
       kit.reset();
       commentary = kit.create();
       r.onEvent = (text, kind) => commentary?.event(text, kind);
-      if (!clipsPreloaded && deps.commentaryWanted()) { clipsPreloaded = true; kit.preload(); }
+      if (deps.commentaryWanted()) kit.preload(raceClipFacts(r));
     });
   }
 

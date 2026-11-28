@@ -91,3 +91,15 @@ describe('loadSettings', () => {
     expect(s.hudPosition).toBe('left');
   });
 });
+
+describe('music style and stage intros', () => {
+  it('default to recorded music and intro clips on', () => {
+    expect(DEFAULT_SETTINGS.musicStyle).toBe('recorded');
+    expect(DEFAULT_SETTINGS.stageIntros).toBe(true);
+  });
+
+  it('keep valid choices and fall back on bad ones', () => {
+    expect(normalizeSettings({ musicStyle: 'synth', stageIntros: false })).toMatchObject({ musicStyle: 'synth', stageIntros: false });
+    expect(normalizeSettings({ musicStyle: 'vinyl', stageIntros: 'no' })).toMatchObject({ musicStyle: 'recorded', stageIntros: true });
+  });
+});

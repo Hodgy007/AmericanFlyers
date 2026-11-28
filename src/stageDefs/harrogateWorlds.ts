@@ -49,7 +49,7 @@ const harrogateWorlds: Stage = {
     trees: { oak: 0.4, beech: 0.3, pine: 0.05, shrub: 0.25 },
     fields: false,
     mountainScale: 1.4, // the Pennines
-    horizon: 'hills',
+    horizon: 'moors',
     road: 'alpine', // white dashed centre, thin edge lines
     barrier: 'stone',
     walls: hwRural,

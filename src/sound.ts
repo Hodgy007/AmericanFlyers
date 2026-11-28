@@ -8,7 +8,7 @@
 
 import { WHEEL_CIRCUMFERENCE } from './drivetrain';
 import { renderTick, tickRate } from './freewheel';
-import { Music } from './music';
+import { Music, type MusicStyle } from './music';
 
 export type { Music } from './music';
 
@@ -50,6 +50,7 @@ export class Sound {
   private birdAt = BIRD_PAUSE_S + Math.random() * BIRD_SPREAD_S;
   private on: boolean;
   private musicOn = true;
+  private musicStyle: MusicStyle = 'recorded';
   /** The music closet: the theme tune and the riding score (src/music.ts); null until sound starts. */
   music: Music | null = null;
   private unlocked = false; // the rider has clicked or pressed a key
@@ -92,6 +93,12 @@ export class Sound {
   setMusic(on: boolean) {
     this.musicOn = on;
     this.music?.setEnabled(on && this.on);
+  }
+
+  /** Recorded tracks or the synthesised score (a no-op until the recordings exist, see src/musicFiles.ts). */
+  setMusicStyle(style: MusicStyle) {
+    this.musicStyle = style;
+    this.music?.setStyle(style);
   }
 
   private start() {
@@ -143,6 +150,7 @@ export class Sound {
     this.music = new Music(ctx, this.master);
     this.music.setLevel(MUSIC_LEVEL);
     this.music.setEnabled(this.on && this.musicOn);
+    this.music.setStyle(this.musicStyle);
   }
 
   /** How hard it's raining (0..1): a soft hiss that follows the weather. */

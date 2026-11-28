@@ -609,7 +609,7 @@ export const KESTREL_VALE: World = {
     dryGrass: 0.3,
     mountainScale: 1.6, // the Pennines
     clearAir: 1.5, // the haze distance x1.5: Raven Keep, 800 m up the slope, is hidden by it from the climb's second leg on Medium
-    horizon: 'hills',
+    horizon: 'moors',
     road: 'alpine',
     barrier: 'stone',
     water: [KV_LAKE, KV_BECK],

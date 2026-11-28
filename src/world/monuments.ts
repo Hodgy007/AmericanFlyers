@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildAlpeVillage, buildApartments, buildChalet, buildChurch, buildCrestHouseRuins, buildDiabloSummit, buildLogLodge, buildObservatory, buildPassBuildings, buildWashingtonSummit, buildWashingtonTower } from './monumentBuildings';
+import { buildAlpeVillage, buildApartments, buildChalet, buildChurch, buildCrestHouseRuins, buildDiabloSummit, buildLodgeSign, buildLogLodge, LOG_LODGE_HEIGHT, buildObservatory, buildPassBuildings, buildWashingtonSummit, buildWashingtonTower } from './monumentBuildings';
 import { buildFlatirons } from './flatirons';
 import { buildBixbyBridge, buildCapitol, buildSkyline, buildTerrace } from './monumentCity';
 import { buildTunnelPortal } from './monumentTunnel';
@@ -239,4 +239,12 @@ export const MONUMENT_IDS = Object.keys(BUILDERS) as MonumentId[];
 /** Builds a monument. Its height is its natural size in metres; landmarks.ts scales it to the kind's `size`. */
 export function buildMonument(id: MonumentId, options: MonumentOptions = {}): THREE.Group {
   return BUILDERS[id](options);
+}
+
+/**
+ * A separate name board for a monument whose modelled version (MONUMENT_GLB in landmarks.ts) has none, with
+ * the height of the code-built monument it belongs to (the scale the model's board is built at), or null.
+ */
+export function buildMonumentSign(id: MonumentId, options: MonumentOptions = {}): { sign: THREE.Group; builtHeight: number } | null {
+  return id === 'log-lodge' ? { sign: buildLodgeSign(options), builtHeight: LOG_LODGE_HEIGHT } : null;
 }

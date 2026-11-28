@@ -2,6 +2,7 @@
 // result tables (stage, general classification, points, mountains).
 
 import { TEAMS } from './peloton';
+import { teamCrestAt } from './teamArt';
 import type { PanelData, ResultRow } from './race';
 import { raceTime } from './ghost';
 import { JERSEY_NAMES, jerseyHolders, standings, type Jersey, type TourProgress, type TourRow } from './tour';
@@ -117,6 +118,8 @@ function riderCell(name: string, team: number, jerseys: Jersey[]) {
   const span = document.createElement('span');
   span.className = 'rr-rider';
   span.append(dot(team));
+  const crest = teamCrestAt(team);
+  if (crest) span.append(crest);
   const n = document.createElement('span');
   n.textContent = name;
   span.append(n);

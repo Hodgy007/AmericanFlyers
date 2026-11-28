@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CLIPS, Commentator, RaceCommentary, clipUrl, type ClipKey, type LinePlayer, type RaceSnapshot } from '../../src/commentary';
+import { CLIPS, Commentator, RaceCommentary, clipKeysFor, clipUrl, preloadClips, type ClipKey, type LinePlayer, type RaceClipFacts, type RaceSnapshot } from '../../src/commentary';
 
 /** A player whose clips last `len` seconds on a clock the test controls. */
 function rig(len = 3) {
@@ -184,5 +184,42 @@ describe('the clips', () => {
   it('never names a real person or team', () => {
     const all = Object.values(CLIPS).flat().join(' ');
     expect(all).not.toMatch(/Pogacar|Vingegaard|Tadej|Jonas|Mark Cavendish|UAE|Visma|Ineos/i);
+  });
+});
+
+describe('clip preloading', () => {
+  const facts = (o: Partial<RaceClipFacts> = {}): RaceClipFacts => ({ lengthM: 25000, summits: false, summitFinish: false, tour: false, ...o });
+  const all = (f: RaceClipFacts) => { const k = clipKeysFor(f); return [...k.first, ...k.rest]; };
+
+  it('starts with the start and lobby lines', () => {
+    expect(clipKeysFor(facts()).first).toEqual(['start', 'lobby']);
+  });
+  it('skips clips that cannot occur', () => {
+    const flat = all(facts());
+    for (const k of ['kom', 'you_kom', 'you_yellow', 'summit_finish'] as ClipKey[]) expect(flat).not.toContain(k);
+    expect(flat).toContain('one_km');
+    const hilly = all(facts({ summits: true, summitFinish: true, tour: true }));
+    for (const k of ['kom', 'you_kom', 'you_yellow', 'summit_finish'] as ClipKey[]) expect(hilly).toContain(k);
+    expect(hilly).not.toContain('one_km');
+    const short = all(facts({ lengthM: 2500 }));
+    expect(short).not.toContain('one_km');
+    expect(short).not.toContain('halfway');
+    expect(all(facts({ lengthM: 5000 }))).not.toContain('halfway');
+  });
+  it('fetches the first clips at once, the rest one key per idle slot, and each key once', () => {
+    const urls: string[] = [];
+    const queue: (() => void)[] = [];
+    const done = new Set<ClipKey>();
+    preloadClips(facts(), done, (u) => urls.push(u), (fn) => queue.push(fn));
+    expect(urls).toEqual([...CLIPS.start, ...CLIPS.lobby].map((_, i) => (i < CLIPS.start.length ? clipUrl('start', i) : clipUrl('lobby', i - CLIPS.start.length))));
+    expect(queue).toHaveLength(1);
+    const keys = clipKeysFor(facts()).rest;
+    while (queue.length) queue.shift()!();
+    expect(urls).toHaveLength(CLIPS.start.length + CLIPS.lobby.length + keys.reduce((n, k) => n + CLIPS[k].length, 0));
+    // A later race (a tour stage with a summit) only adds what is new.
+    const before = urls.length;
+    preloadClips(facts({ summits: true, tour: true }), done, (u) => urls.push(u), (fn) => queue.push(fn));
+    while (queue.length) queue.shift()!();
+    expect(urls.slice(before)).toEqual(['kom', 'you_kom', 'you_yellow'].flatMap((k) => CLIPS[k as ClipKey].map((_, i) => clipUrl(k as ClipKey, i))));
   });
 });
