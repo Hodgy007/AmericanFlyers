@@ -2,6 +2,7 @@
 // edit; regenerate with `npm run badges:sync` after adding pictures. Only slugs in this set are fetched (see badgeArt.ts).
 
 export const BADGE_ART: ReadonlySet<string> = new Set<string>([
+  'alpe-d-huez',
   'beat-yourself',
   'central-park',
   'century',
