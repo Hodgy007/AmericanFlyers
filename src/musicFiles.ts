@@ -3,4 +3,6 @@
 // pieces in this set are ever fetched; without them the music is the synthesised score (src/music.ts).
 
 export const MUSIC_FILES: ReadonlySet<string> = new Set<string>([
+  'ride',
+  'theme',
 ]);

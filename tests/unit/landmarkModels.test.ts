@@ -63,12 +63,12 @@ const DEFAULT: [number, number] = [0.5, 1.6];
  * Models that are knowingly outside the usual band, with the (wider) band they were measured in so a further
  * change still fails. The code-built village, apartments and Washington summit are long clusters stood up to
  * the same height, so the single-block models beside them come out smaller; the church comes with its walled
- * churchyard (scale 0.6 already) and is wider than the code-built church tower.
+ * churchyard (scale 0.4 already) and is wider than the code-built church tower.
  */
 const ACCEPTED: Partial<Record<MonumentId, { along?: [number, number]; area?: [number, number] }>> = {
   'alpe-village': { along: [0.35, 1.6] },
   'ski-apartments': { along: [0.3, 1.6], area: [0.35, 1.6] },
-  'alpine-church': { along: [0.5, 1.95], area: [0.5, 2.5] },
+  'alpine-church': { along: [0.5, 1.5], area: [0.5, 2] },
 };
 
 describe('modelled monuments (MONUMENT_GLB)', () => {

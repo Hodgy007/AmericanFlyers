@@ -36,12 +36,11 @@ const RIDGE_FRAC: Record<HorizonKind, number> = {
   rockies: 0.563,
   desert: 0.36,
   hills: 0.42,
-  // Placeholders until the real ridge lines are measured from the generated panoramas.
-  coast: 0.45,
-  moors: 0.45,
-  newengland: 0.45,
-  california: 0.45,
-  provence: 0.45,
+  coast: 0.537,
+  moors: 0.521,
+  newengland: 0.525,
+  california: 0.424,
+  provence: 0.483,
 };
 
 /** The panorama's URL under public/. Low uses the half-size file. */

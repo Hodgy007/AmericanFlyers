@@ -27,7 +27,11 @@ export const MONUMENT_GLB: Partial<Record<MonumentId, { file: string; yaw: numbe
   'pass-buildings': { file: 'pass-buildings.glb', yaw: 0, scale: 0.8 },
   // The model has no name board: `sign` stands the code-built lodge's board (its `lines`) on posts in front of it (monuments.ts buildMonumentSign).
   'log-lodge': { file: 'echo-lake-lodge.glb', yaw: 0, sign: true },
-  'alpine-church': { file: 'vale-church.glb', yaw: 0, scale: 0.6 },
+  'alpine-church': { file: 'vale-church.glb', yaw: 0, scale: 0.4 },
+  'simpson-memorial': { file: 'simpson-memorial.glb', yaw: 0 },
+  chalet: { file: 'chalet.glb', yaw: 0 },
+  'virginia-capitol': { file: 'virginia-capitol.glb', yaw: 0 },
+  'market-cross': { file: 'market-cross.glb', yaw: 0 },
 };
 
 /** The kind as a modelled monument is sized: its `scale` (see MONUMENT_GLB) shrinks `size` for a model with a wider footprint than the code-built one. */

@@ -4,4 +4,9 @@
 // not in this set is never fetched; horizonFor() shows its fallback instead (see HORIZON_FALLBACK).
 
 export const HORIZON_FILES: ReadonlySet<string> = new Set<string>([
+  'california',
+  'coast',
+  'moors',
+  'newengland',
+  'provence',
 ]);
