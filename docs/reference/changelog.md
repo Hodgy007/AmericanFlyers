@@ -14,7 +14,8 @@ The repository has no tags, so each group is named for the pull request that mer
 - **Stage banners.** 19 hub stage cards have a banner picture (`public/images/stages/`); `npm run stageart:list` and `stageart:sync` list the ids and regenerate `src/hub/stageArt.ts`, so a missing picture is never requested.
 - **Three more modelled landmarks** (about 0.4 to 0.6 MB each, packed like the others): the Stelvio summit hotels (`pass-buildings.glb`), the Echo Lake log lodge (`echo-lake-lodge.glb`, no name board) and the village church (`vale-church.glb`, Alpe d'Huez and Kestrel Vale). The code-built ones remain the fallback. `MONUMENT_GLB` gained an optional `scale` for the wide-footprint church and hotels.
 - **A fourth home hero**, `climb`: a cyclist climbing out of the saddle round a hairpin at dusk with fans and flags (`public/images/hero-climb*.jpg`, `hero-climb*.mp4`). The rotation is now dog, look, climb, rider; `?hero=climb` pins it. The clip is 4.4 s with its end crossfaded into its start.
-- Credits spent in Higgsfield, roughly: images 17, voices 14, models 28.5, hero clip 12.5.
+- **More commentary.** 27 more recorded commentator clips (Seed Audio, the same voice): a third variant for most race calls, and two new calls, `you_kom` (you lead over a summit) and `summit_finish` (the last kilometre of a summit finish).
+- Credits spent in Higgsfield, roughly: images 17, voices 14, commentary 11, models 28.5, hero clip 12.5.
 
 ### Modelled summit buildings
 

@@ -43,8 +43,8 @@ The pace group holds 2.6 W/kg all the way, with 12 riders. Sit in the group for 
 
 In every race (a stage race, a tour stage or an event) a commentator calls the action with short voice lines:
 
-- the start, attacks, the breakaway forming and being caught, the gap growing or closing, intermediate sprints, the summit of a climb, halfway, the last kilometre and the sprint;
-- and lines about **you**: when you attack, lead the race, are dropped, fight back on, wear the yellow jersey in a tour stage, or finish (a win, the podium, or just crossing the line).
+- the start, attacks, the breakaway forming and being caught, the gap growing or closing, intermediate sprints, the summit of a climb, halfway, the last kilometre (with its own call when the race finishes on a summit) and the sprint;
+- and lines about **you**: when you attack, lead the race, lead over a summit, are dropped, fight back on, wear the yellow jersey in a tour stage, or finish (a win, the podium, or just crossing the line).
 
 He never talks over himself: one line at a time, a pause between lines, and the same kind of line is not repeated for a minute or so. The ride sounds drop a little while he speaks. The lines are made-up and don't name real people or teams.
 
