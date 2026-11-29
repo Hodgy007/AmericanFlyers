@@ -6,6 +6,11 @@ The repository has no tags, so each group is named for the pull request that mer
 
 ## Unreleased
 
+### Round 2 play-test
+
+- **The recorded music loops smoothly.** The riding track faded out over its last 3 seconds and then restarted at full volume, so the music dipped and jumped once a minute; the theme cut straight from its end to its start. Each recording now loops through overlapping copies crossfaded over 2.5 s (`LOOP_XF_S`), skipping any fade-out at the end of the file and any silent lead-in (`loopRegion()` in `src/music.ts`), queued two loops ahead on the audio clock so a hidden tab cannot leave a gap.
+- Checked in a browser, nothing else to fix: badge art in the hub, crests in race results, the Ventoux intro clip, the Simpson memorial, Chalet Reynard, the Virginia Capitol and the market cross in place, and every clip and picture listed by the sync scripts present and decodable.
+
 ### Higgsfield round 2: kits, crests, badges, horizons, stage intros, music, coach lines, landmarks
 
 - **Pro-team kits and crests.** Each of the 12 pro teams has its own jersey and trim colours and pattern on the riders (`Team.kit` and `pattern` in `src/peloton.ts`), and a crest (`public/images/teams/`, 128 px WebP) beside its name in race results, events and the riders list. `npm run teamart:list` / `teamart:sync`.
