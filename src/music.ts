@@ -30,6 +30,38 @@ export const climbMix = (climb: number) => 1 - 0.3 * Math.max(0, Math.min(1, cli
 /** Seconds a recording takes to fade in or out. */
 export const CROSSFADE_S = 1;
 
+/** Seconds two copies of a recording overlap where it loops round: the join is a crossfade, not a cut. */
+export const LOOP_XF_S = 2.5;
+
+/**
+ * The part of a recording to loop, in seconds: from the end of any near-silent lead-in (an MP3 encoder's priming) to the
+ * last 50 ms window still within about 10 dB of the track's typical level, so a fade-out at the end of the file is left
+ * out and the crossfade into the next copy replaces it. Falls back to the whole buffer for a very short or silent one.
+ */
+export function loopRegion(channels: Float32Array[], sampleRate: number): { start: number; end: number } {
+  const len = channels[0]?.length ?? 0;
+  const whole = { start: 0, end: len / sampleRate };
+  const win = Math.max(1, Math.round(sampleRate * 0.05));
+  const n = Math.floor(len / win);
+  if (n < 8) return whole;
+  const rms: number[] = [];
+  for (let w = 0; w < n; w++) {
+    let sum = 0;
+    for (const ch of channels) for (let i = w * win; i < (w + 1) * win; i++) sum += ch[i] * ch[i];
+    rms.push(Math.sqrt(sum / (win * channels.length)));
+  }
+  const typical = [...rms].sort((a, b) => a - b)[Math.floor(n / 2)];
+  if (!(typical > 0)) return whole;
+  const floor = typical * 0.3;
+  let first = 0;
+  while (first < n - 1 && rms[first] < floor * 0.1) first++;
+  let last = n - 1;
+  while (last > first && rms[last] < floor) last--;
+  const start = (first * win) / sampleRate;
+  const end = ((last + 1) * win) / sampleRate;
+  return end - start > LOOP_XF_S * 4 ? { start, end } : whole;
+}
+
 const LOOKAHEAD_S = 0.25; // how far ahead notes are written to the audio clock
 const TICK_MS = 60;
 
@@ -96,7 +128,7 @@ export class Music {
   private buffers = new Map<MusicPiece, AudioBuffer>();
   private loading = new Map<MusicPiece, Promise<void>>();
   private failed = new Set<MusicPiece>();
-  private rec: { piece: MusicPiece; src: AudioBufferSourceNode; gain: GainNode } | null = null;
+  private rec: { piece: MusicPiece; gain: GainNode; srcs: Set<AudioBufferSourceNode>; timer: number } | null = null;
   // The next note slots (audio-clock times and bar/beat positions).
   private nextTime = 0;
   private bar = 0;
@@ -221,20 +253,56 @@ export class Music {
     return p;
   }
 
-  /** Loops a recording seamlessly through the bus, fading in over a second as any other recording fades out. */
+  /**
+   * Loops a recording through the bus, fading in over a second as any other recording fades out. The loop is made of
+   * overlapping copies of the track's `loopRegion`, each crossfaded into the next over LOOP_XF_S (equal power), so the
+   * join never cuts mid-phrase or dips through the file's own fade-out. Copies are queued on the audio clock two loops
+   * ahead, so a throttled timer in a hidden tab cannot leave a gap.
+   */
   private startRecorded(piece: MusicPiece, buf: AudioBuffer) {
     const ctx = this.ctx!;
     this.fadeOutRecorded();
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
     const gain = ctx.createGain();
     const now = ctx.currentTime;
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(climbMix(this.climbNow), now + CROSSFADE_S);
-    src.connect(gain).connect(this.bus!);
-    src.start(now + 0.02);
-    this.rec = { piece, src, gain };
+    gain.connect(this.bus!);
+    const channels = Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i));
+    const { start, end } = loopRegion(channels, buf.sampleRate);
+    const length = end - start;
+    const period = length - LOOP_XF_S;
+    const rec = { piece, gain, srcs: new Set<AudioBufferSourceNode>(), timer: 0 };
+    const steps = 32;
+    const fadeIn = new Float32Array(steps);
+    const fadeOut = new Float32Array(steps);
+    for (let i = 0; i < steps; i++) {
+      const x = i / (steps - 1);
+      fadeIn[i] = Math.sin((x * Math.PI) / 2);
+      fadeOut[i] = Math.cos((x * Math.PI) / 2);
+    }
+    let nextAt = now + 0.02;
+    let first = true;
+    const queue = () => {
+      if (this.rec !== rec) return;
+      while (nextAt < ctx.currentTime + 2 * period) {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const env = ctx.createGain();
+        const at = nextAt;
+        if (first) env.gain.setValueAtTime(1, at);
+        else env.gain.setValueCurveAtTime(fadeIn, at, LOOP_XF_S);
+        env.gain.setValueCurveAtTime(fadeOut, at + period, LOOP_XF_S);
+        src.connect(env).connect(gain);
+        src.start(at, start, length);
+        src.onended = () => { src.disconnect(); env.disconnect(); rec.srcs.delete(src); };
+        rec.srcs.add(src);
+        first = false;
+        nextAt = at + period;
+      }
+    };
+    this.rec = rec;
+    queue();
+    rec.timer = window.setInterval(queue, Math.max(1000, (period * 1000) / 3));
   }
 
   /** Fades the recording that is playing out over a second and lets it go. */
@@ -242,12 +310,15 @@ export class Music {
     const r = this.rec;
     if (!r || !this.ctx) return;
     this.rec = null;
+    window.clearInterval(r.timer);
     const now = this.ctx.currentTime;
     r.gain.gain.cancelScheduledValues(now);
     r.gain.gain.setValueAtTime(r.gain.gain.value, now);
     r.gain.gain.linearRampToValueAtTime(0, now + CROSSFADE_S);
-    try { r.src.stop(now + CROSSFADE_S + 0.05); } catch { /* already stopped */ }
-    r.src.onended = () => { r.src.disconnect(); r.gain.disconnect(); };
+    for (const src of r.srcs) {
+      try { src.stop(now + CROSSFADE_S + 0.05); } catch { /* already stopped */ }
+    }
+    window.setTimeout(() => r.gain.disconnect(), (CROSSFADE_S + 0.2) * 1000);
   }
 
   stop() {
