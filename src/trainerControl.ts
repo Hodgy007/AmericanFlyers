@@ -1,16 +1,19 @@
 // What the app asks of the smart trainer each control tick, and the virtual gears that feed into it. In a workout the trainer is
-// held at the target watts (ERG). Otherwise it is sent the road's grade (scaled by the Trainer difficulty setting, plus the
+// held at the target watts (ERG), eased off while the workout is paused, the rider has stopped or the cadence has collapsed
+// (src/workouts/ergEase.ts). Otherwise it is sent the road's grade (scaled by the Trainer difficulty setting, plus the
 // virtual gear's push), a drag factor (draft, garage aero kit, thinner air) and the headwind. Nothing is sent unless it changed
 // enough since the last send. No DOM, no three.js: the decision (`decideTrainerCommand`) is a pure function of its inputs and the
 // "last sent" memory, and `createTrainerControl()` keeps that memory, the virtual gear and the clock, and calls the trainer through
 // the small `TrainerLike` interface, so both can be driven in a unit test (tests/unit/trainerControl.test.ts). The panel and the
 // keys that change gear stay in main.ts.
-// The ORDER inside `tick()` matters: the ERG target is read first and corrected for a power meter before it is compared; in
-// simulation mode the power-match correction is reset before the road is read.
+// The ORDER inside `tick()` matters: the ERG target is read first, the easing is updated, then the target is corrected for a power
+// meter (the correction is held while eased) and eased before it is compared; in simulation mode the easing and the power-match
+// correction are reset before the road is read.
 import type { Trainer } from './ble/trainer';
 import type { PowerMatch } from './ble/powerMatch';
 import type { LiveInput } from './rideSim';
 import { VIRTUAL_GEARS, VIRTUAL_REF, gearGradeOffset } from './drivetrain';
+import { ErgEase, type EaseState } from './workouts/ergEase';
 
 /** A grade within this many percent of the last one sent is not sent again. */
 export const GRADE_RESEND_STEP = 0.1;
@@ -124,6 +127,8 @@ export type TrainerLike = Pick<Trainer, 'canControl' | 'setGrade' | 'setTargetPo
 export interface ErgPlayerLike {
   done: boolean;
   paused: boolean;
+  /** The current step, for the cadence it asks for. */
+  step?: { cadence?: number };
   /** The watts to hold now, or null when this step has no target (the tick then runs the simulation). */
   targetWatts(): number | null;
 }
@@ -168,6 +173,8 @@ export interface TrainerControl {
   tick(): void;
   /** The virtual gear (an index into `VIRTUAL_GEARS`). It is kept whether or not virtual shifting is on. */
   readonly gear: number;
+  /** Whether ERG is being eased off, and why ('full' when no workout is holding a trainer that can be controlled). */
+  readonly easing: EaseState;
   /** Shifts by `by` (positive is harder). False, and nothing changes, when virtual shifting is off or the gear is at its end. */
   shift(by: number): boolean;
   /** Forgets the grade (and drag factor and headwind stay), so the next simulation tick sends it again. */
@@ -182,6 +189,7 @@ export function createTrainerControl(deps: TrainerControlDeps): TrainerControl {
   let last = freshLastSent();
   let lastControlAt = 0;
   let gear = VIRTUAL_REF;
+  const ease = new ErgEase();
 
   function tick() {
     const trainer = deps.trainer();
@@ -194,13 +202,15 @@ export function createTrainerControl(deps: TrainerControlDeps): TrainerControl {
     let watts = player && !player.done ? player.targetWatts() : null;
     let decision: ReturnType<typeof decideTrainerCommand>;
     if (watts !== null) {
+      const share = ease.update({ paused: player!.paused, power: deps.live.power, cadence: deps.live.cadence, stepCadence: player!.step?.cadence, dt });
       // A separate power meter is the source of truth for watts: the trainer is asked for a few percent more or less
       // so that the meter, not the trainer's own reading, sits on the target.
       if (settings.powerMatch && deps.powerFromMeter()) {
-        watts = Math.round(deps.powerMatch.update({ target: watts, meterWatts: deps.live.power, pedalling: deps.live.cadence > 0 && !player!.paused, dt }));
+        watts = Math.round(deps.powerMatch.update({ target: watts, meterWatts: deps.live.power, pedalling: deps.live.cadence > 0 && !player!.paused && share === 1, dt }));
       } else deps.powerMatch.reset();
-      decision = decideTrainerCommand({ mode: 'erg', watts }, last);
+      decision = decideTrainerCommand({ mode: 'erg', watts: ease.apply(watts) }, last);
     } else {
+      ease.reset();
       deps.powerMatch.reset();
       // In someone's draft the trainer's wind resistance drops too, so it feels easier; aero kit from the garage trims it
       // a little as well, and so does thinner air at altitude, as in the app's own physics. The road's wind goes to the
@@ -231,6 +241,10 @@ export function createTrainerControl(deps: TrainerControlDeps): TrainerControl {
   return {
     tick,
     get gear() { return gear; },
+    get easing() {
+      const player = deps.player();
+      return deps.trainer()?.canControl && player && !player.done ? ease.state : 'full';
+    },
     shift(by) {
       if (!deps.settings().virtualShifting) return false;
       const next = shiftGear(gear, by);

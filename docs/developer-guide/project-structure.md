@@ -138,6 +138,7 @@ This page lists every file and folder in the repository, with a one-line summary
 | `routes/library.ts` | Saved GPX routes in `localStorage`, and the full stage list (built-in plus uploaded). |
 | `workouts/model.ts` | Workout types, expansion into steps, TSS estimation, the ten built-in workouts, and the zone colors. |
 | `workouts/player.ts` | Runs a workout: the clock, the current target, the intensity, pause and skip. |
+| `workouts/ergEase.ts` | How much of the ERG target to ask for while paused, stopped, grinding or building back, and the panel's line about it. Pure. |
 | `workouts/files.ts` | Imports `.zwo`, `.erg` and `.mrc` files, and exports `.zwo`. |
 | `workouts/library.ts` | The rider's saved workouts in `localStorage`, and the built-ins. |
 | `workouts/graph.ts` | Draws a workout's shape, with the elapsed time and the power trace. |

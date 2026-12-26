@@ -6,6 +6,10 @@ The repository has no tags, so each group is named for the pull request that mer
 
 ## Unreleased
 
+### ERG eases off
+
+- **Pausing a workout releases the trainer.** In ERG mode the resistance drops to 50 W when you pause or stop pedaling, and eases halfway down when your cadence collapses, so the pedals no longer stall. It builds back over 10 seconds, and the workout panel says what is happening (`src/workouts/ergEase.ts`).
+
 ### Round 2 play-test
 
 - **The recorded music loops smoothly.** The riding track faded out over its last 3 seconds and then restarted at full volume, so the music dipped and jumped once a minute; the theme cut straight from its end to its start. Each recording now loops through overlapping copies crossfaded over 2.5 s (`LOOP_XF_S`), skipping any fade-out at the end of the file and any silent lead-in (`loopRegion()` in `src/music.ts`), queued two loops ahead on the audio clock so a hidden tab cannot leave a gap.
