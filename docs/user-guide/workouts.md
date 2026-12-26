@@ -40,12 +40,22 @@ If your trainer can take power targets, the app runs in **ERG mode**: the traine
 | Target | The current target in watts, with the step's name underneath. |
 | Time left in step | The time left in the current step. |
 | Next | The next step, its target and the workout's time left. |
-| **⏸ / ▶** | Pauses or resumes the workout clock. |
+| **⏸ / ▶** | Pauses or resumes the workout clock. In ERG mode, pausing also releases the trainer's resistance. |
 | **⏭** | Skips to the next step. |
 | **−5% / +5%** | Makes the target easier or harder, between 50% and 150% of the workout's intensity. |
 | **✕** | Ends the workout after you confirm. The ride carries on as a free ride. |
 
 Changing intensity scales every target, including the ones still to come.
+
+### When you pause or slow down
+
+In ERG mode the trainer lets go when holding the target would only get in your way. The line at the bottom of the panel says what is happening.
+
+- **Pause:** the resistance drops to an easy 50 W at once.
+- **Stop pedaling:** after about 2 seconds the resistance drops to 50 W.
+- **Cadence collapses:** after 3 seconds under 45 rpm, the target eases about halfway down towards 50 W, so you can spin your legs up again. Steps that ask for a low cadence have a lower limit. A trainer that doesn't report cadence is never eased for this.
+
+When you're pedaling again (after a low cadence, comfortably above the limit for 2 seconds), the target builds back gradually, taking up to 10 seconds. A workout you start while standing still builds up the same way. Targets of 50 W or less are never changed.
 
 ### Finish a workout
 
