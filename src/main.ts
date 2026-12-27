@@ -21,6 +21,7 @@ import { proTeamsOnRoad, type RideMode } from './rideMode';
 import { formatTime, Hud, openDataBlocks } from './hud';
 import { Drivetrain, gearCadence } from './drivetrain';
 import { createTrainerControl, gearReadout } from './trainerControl';
+import { easingText } from './workouts/ergEase';
 import { drawWorkout } from './workouts/graph';
 import { RAMP_TEST_ID, zoneColor, type Workout } from './workouts/model';
 import { WorkoutPlayer } from './workouts/player';
@@ -759,6 +760,9 @@ new ResizeObserver(() => {
   placeWorkoutPanel();
 }).observe(topbar);
 
+/** The panel's line about who holds the power, as chosen when the workout started (easing off replaces it for a while). */
+let workoutMode = '';
+
 function startWorkout(w: Workout) {
   if (player) stopWorkout(); // one workout at a time: the earlier one is saved (or dropped) first
   // A workout is a clean boundary: the ride so far (if it is worth keeping) is saved under its own id, and the workout
@@ -777,10 +781,11 @@ function startWorkout(w: Workout) {
   $('wp-name').textContent = w.name;
   $('finish').hidden = true;
   const erg = trainer?.canControl;
-  $('wp-mode').textContent = erg
+  workoutMode = erg
     ? 'ERG mode: your trainer holds the target power.'
     : trainer ? 'This trainer can’t take power targets; ride to the numbers.'
     : demo ? 'Demo ride: power follows the target.' : 'Connect your trainer for ERG mode, or start a demo ride.';
+  $('wp-mode').textContent = workoutMode;
   toast(`Workout: ${w.name}. The clock runs while you pedal.`, 4500);
 }
 
@@ -828,6 +833,8 @@ function updateWorkoutPanel() {
     : `Last step · ${formatTime(player.duration - player.elapsed)} left`;
   $('wp-intensity').textContent = `${Math.round(player.intensity * 100)}%`;
   $('wp-pause').textContent = player.paused ? '▶' : '⏸';
+  const mode = easingText(trainerControl.easing) ?? workoutMode;
+  if ($('wp-mode').textContent !== mode) $('wp-mode').textContent = mode;
 }
 
 function finishWorkout() {
@@ -1738,7 +1745,7 @@ $('btn-data').addEventListener('click', () =>
   }),
 );
 $('wp-stop').addEventListener('click', () => { if (player && confirm('End this workout?')) stopWorkout(); });
-$('wp-pause').addEventListener('click', () => { if (player) { player.paused = !player.paused; updateWorkoutPanel(); } });
+$('wp-pause').addEventListener('click', () => { if (player) { player.paused = !player.paused; trainerControl.tick(); updateWorkoutPanel(); } });
 $('wp-skip').addEventListener('click', () => player?.skip());
 $('wp-down').addEventListener('click', () => { player?.nudge(-0.05); updateWorkoutPanel(); });
 $('wp-up').addEventListener('click', () => { player?.nudge(0.05); updateWorkoutPanel(); });

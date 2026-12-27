@@ -206,6 +206,10 @@ function rig(): Rig {
   return { tc: createTrainerControl(deps), calls, answers, s, live, pm };
 }
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
+/** A rider turning the pedals, so that ERG holds the whole target. */
+const pedal = (r: Rig, power = 180, cadence = 90) => { r.live.power = power; r.live.cadence = cadence; };
+/** Ticks once, a second after the last. */
+const second = (r: Rig) => { r.s.now += 1000; r.tc.tick(); };
 
 describe('createTrainerControl', () => {
   it('does nothing without a controllable trainer', () => {
@@ -229,6 +233,7 @@ describe('createTrainerControl', () => {
 
   it('holds the workout target in ERG, then sends the grade again when it ends', () => {
     const r = rig();
+    pedal(r);
     r.tc.tick();
     r.s.player = { done: false, paused: false, target: 180 };
     r.tc.tick();
@@ -250,6 +255,7 @@ describe('createTrainerControl', () => {
 
   it('corrects the ERG target for a separate power meter only when asked to', () => {
     const r = rig();
+    pedal(r);
     r.s.player = { done: false, paused: false, target: 200 };
     r.s.meter = true;
     r.tc.tick(); // power match off: reset, target as it is
@@ -318,6 +324,7 @@ describe('createTrainerControl', () => {
 
   it('sends again after a refused ERG target', async () => {
     const r = rig();
+    pedal(r);
     r.s.player = { done: false, paused: false, target: 150 };
     r.tc.tick();
     r.answers[0]({ ok: false });
@@ -331,6 +338,7 @@ describe('createTrainerControl', () => {
 
   it('forgets what was sent on resendGrade, resendWatts and resendAll', () => {
     const r = rig();
+    pedal(r);
     r.tc.tick();
     r.tc.resendWatts(); // the grade is still known
     r.tc.tick();
@@ -372,5 +380,70 @@ describe('createTrainerControl', () => {
     expect(r.tc.shift(-1)).toBe(false);
     r.s.virtualShifting = false;
     expect(r.tc.gear).toBe(MIN_GEAR);
+  });
+
+  it('releases to 50 W on pause and ramps back to the target on resume', () => {
+    const r = rig();
+    pedal(r);
+    r.s.player = { done: false, paused: false, target: 250 };
+    r.tc.tick();
+    r.s.player.paused = true;
+    second(r);
+    expect(r.tc.easing).toBe('paused');
+    expect(r.calls).toEqual(['power 250', 'power 50']);
+    r.s.player.paused = false;
+    second(r);
+    expect(r.tc.easing).toBe('returning');
+    for (let i = 0; i < 9; i++) second(r);
+    expect(r.calls).toEqual(['power 250', 'power 50', ...[70, 90, 110, 130, 150, 170, 190, 210, 230, 250].map((w) => `power ${w}`)]);
+    expect(r.tc.easing).toBe('full');
+  });
+
+  it('eases off when the cadence collapses', () => {
+    const r = rig();
+    pedal(r);
+    r.s.player = { done: false, paused: false, target: 250 };
+    r.tc.tick();
+    r.live.cadence = 30;
+    for (let i = 0; i < 6; i++) second(r);
+    expect(r.tc.easing).toBe('low-cadence');
+    expect(r.calls).toEqual(['power 250', 'power 200', 'power 150']);
+  });
+
+  it('holds the power match while eased', () => {
+    const r = rig();
+    pedal(r);
+    r.s.meter = true;
+    r.s.powerMatch = true;
+    r.s.player = { done: false, paused: false, target: 200 };
+    r.tc.tick();
+    r.live.cadence = 30;
+    for (let i = 0; i < 4; i++) second(r);
+    expect(r.pm.updates.map((u) => (u as { pedalling: boolean }).pedalling)).toEqual([true, true, true, false, false]);
+  });
+
+  it('sends the grade after ERG, however eased, and starts the next workout afresh', () => {
+    const r = rig();
+    pedal(r);
+    r.s.player = { done: false, paused: false, target: 200 };
+    r.tc.tick();
+    r.s.player.paused = true;
+    second(r);
+    r.s.player = null;
+    second(r);
+    expect(r.calls).toEqual(['power 200', 'power 50', 'grade 5 1 0']);
+    r.s.player = { done: false, paused: false, target: 200 };
+    second(r);
+    expect(r.calls.at(-1)).toBe('power 200');
+  });
+
+  it('reports easing as full without a workout or a trainer that can be controlled', () => {
+    const r = rig();
+    expect(r.tc.easing).toBe('full');
+    r.s.player = { done: false, paused: true, target: 200 };
+    r.tc.tick();
+    expect(r.tc.easing).toBe('paused');
+    r.s.trainer = { canControl: false } as unknown as TrainerLike;
+    expect(r.tc.easing).toBe('full');
   });
 });

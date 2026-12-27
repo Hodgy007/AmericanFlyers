@@ -427,3 +427,33 @@ test('when another app takes control, the rider is told once, and again when the
   await expect.poll(async () => (await toasts()).some((t) => t.includes('taking resistance commands again'))).toBe(true);
   expect((await toasts()).filter((t) => t.includes('stopped taking resistance commands')).length).toBeGreaterThan(0);
 });
+
+test('pausing a workout releases the trainer’s resistance, and resuming builds it back', async ({ page }) => {
+  await setup(page, { getDevices: false });
+  await page.goto('/');
+  await ride(page);
+  await press(page, '#btn-menu-trainer');
+  await expect(page.locator('#trainer-status')).toContainText('KICKR Test · resistance follows the road');
+  await page.evaluate(() => (window as any).__bt.pedalWhileConnected(180, 90));
+  await expect(page.locator('#hud')).toContainText(/Power[1-9]\d*W/);
+
+  // Sweet Spot opens with a ramp from 45 % of FTP: 90 W and up at the default 200 W.
+  await press(page, '#btn-workouts');
+  await press(page, '#workouts .workout-card:has-text("Sweet Spot") [data-act=ride]');
+  await expect(page.locator('#workout-panel')).toBeVisible();
+  // The latest target-power command (opcode 0x05, watts as a little-endian int16).
+  const target = async () => {
+    const w = (await bt(page)).writes.filter((x: number[]) => x[0] === 0x05).at(-1) as number[] | undefined;
+    return w ? w[1] | (w[2] << 8) : 0;
+  };
+  await expect.poll(target, { timeout: 20_000 }).toBeGreaterThan(50);
+
+  await press(page, '#wp-pause');
+  await expect.poll(target, { timeout: 20_000 }).toBe(50);
+  await expect(page.locator('#wp-mode')).toContainText('resistance released');
+
+  await press(page, '#wp-pause');
+  await expect.poll(target, { timeout: 30_000 }).toBeGreaterThan(80);
+  await expect(page.locator('#wp-mode')).toContainText('ERG mode', { timeout: 30_000 });
+});
+
